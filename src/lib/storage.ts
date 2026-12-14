@@ -62,7 +62,8 @@ export function normalize(input: unknown): AppData {
     const fix = (kind: BoardKind): BoardState => {
       const b = m.boards[kind] ?? ({} as BoardState);
       return {
-        players: Array.isArray(b.players) && b.players.length ? b.players : def.boards[kind].players,
+        // enfrentamientos sin trabajo guardado toman siempre la formación base vigente
+        players: m.touched && Array.isArray(b.players) && b.players.length ? b.players : def.boards[kind].players,
         strokes: Array.isArray(b.strokes) ? b.strokes : [],
         zones: b.zones && typeof b.zones === 'object' ? b.zones : {},
         texts: Array.isArray(b.texts) ? b.texts : [],

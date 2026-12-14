@@ -103,7 +103,42 @@ export function buildTeam(system: OwnSystem | RivalSystem, team: Team, board: Bo
   ];
 }
 
-export const basePlayers = (own: OwnSystem, rival: RivalSystem, board: BoardKind) => [
-  ...buildTeam(own, 'own', board),
-  ...buildTeam(rival, 'rival', board),
-];
+/**
+ * Separa fichas rivales que quedan encimadas sobre las propias (o entre sí):
+ * el rival se desplaza al costado, como un marcador que toma referencia.
+ */
+function relax(players: Player[], minD = 4.6): Player[] {
+  const ps = players.map((p) => ({ ...p }));
+  for (let it = 0; it < 40; it++) {
+    let moved = false;
+    for (let i = 0; i < ps.length; i++) {
+      for (let j = i + 1; j < ps.length; j++) {
+        const a = ps[i], b = ps[j];
+        if (a.role === 'POR' || b.role === 'POR') continue;
+        const dx = b.x - a.x, dy = b.y - a.y;
+        const d = Math.hypot(dx, dy);
+        if (d >= minD) continue;
+        // si están casi en el mismo punto, separar en diagonal
+        const ux = d < 0.01 ? 0.6 : dx / d, uy = d < 0.01 ? 0.8 : dy / d;
+        const push = minD - d;
+        if (a.team === b.team) {
+          a.x -= (ux * push) / 2; a.y -= (uy * push) / 2;
+          b.x += (ux * push) / 2; b.y += (uy * push) / 2;
+        } else {
+          const r = a.team === 'rival' ? a : b, sgn = r === a ? -1 : 1;
+          r.x += sgn * ux * push; r.y += sgn * uy * push;
+        }
+        moved = true;
+      }
+    }
+    if (!moved) break;
+  }
+  return ps.map((p) => ({
+    ...p,
+    x: +Math.min(FIELD_W - 1.5, Math.max(1.5, p.x)).toFixed(2),
+    y: +Math.min(FIELD_H - 1.5, Math.max(1.5, p.y)).toFixed(2),
+  }));
+}
+
+export const basePlayers = (own: OwnSystem, rival: RivalSystem, board: BoardKind) =>
+  relax([...buildTeam(own, 'own', board), ...buildTeam(rival, 'rival', board)]);

@@ -1,7 +1,6 @@
 name: Publicar en GitHub Pages
+# Manual: la web se sirve desde la rama gh-pages (Settings → Pages → Deploy from a branch).
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read

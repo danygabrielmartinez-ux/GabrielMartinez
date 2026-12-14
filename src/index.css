@@ -1,0 +1,61 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root { color-scheme: dark; }
+html, body, #root { height: 100%; }
+body {
+  margin: 0;
+  background:
+    radial-gradient(1200px 600px at 85% -10%, rgba(0, 240, 255, 0.07), transparent 60%),
+    radial-gradient(900px 500px at -10% 110%, rgba(255, 42, 133, 0.05), transparent 60%),
+    #09090B;
+  background-attachment: fixed;
+  color: #FAFAFA;
+  font-family: Inter, system-ui, sans-serif;
+  overflow-x: clip;
+  -webkit-font-smoothing: antialiased;
+}
+* { min-width: 0; }
+
+@layer components {
+  .glass {
+    background: linear-gradient(180deg, rgba(20, 20, 24, 0.82), rgba(14, 14, 18, 0.82));
+    border: 1px solid rgba(63, 63, 70, 0.65);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+  }
+  .btn-primary {
+    @apply flex h-10 items-center gap-2 rounded-lg border border-cyan-neon/80 bg-cyan-neon/10 px-3.5 text-sm font-semibold text-cyan-neon shadow-neon transition hover:bg-cyan-neon/20;
+  }
+  .btn-ghost {
+    @apply flex h-10 items-center gap-2 rounded-lg border border-steel bg-graphite/70 px-3 text-sm font-medium text-zinc-300 transition hover:border-cyan-neon/60 hover:text-snow;
+  }
+}
+
+button:focus-visible, textarea:focus-visible, input:focus-visible, label:focus-within {
+  outline: 2px solid #00F0FF;
+  outline-offset: 2px;
+}
+.board:focus-within { border-color: rgba(0, 240, 255, 0.35); }
+
+.pitch { touch-action: none; box-shadow: inset 0 0 0 1px rgba(250,250,250,.06), 0 20px 50px -20px rgba(0,0,0,.8); }
+.pitch.tool-move .chip, .pitch.tool-move .label-t { cursor: grab; }
+.pitch.tool-move .chip:active { cursor: grabbing; }
+.pitch.tool-arrow, .pitch.tool-line { cursor: crosshair; }
+.pitch.tool-zone { cursor: cell; }
+.pitch.tool-text { cursor: text; }
+.pitch.tool-erase .stroke-g, .pitch.tool-erase .label-t { cursor: not-allowed; }
+.pitch.tool-move .stroke-g { cursor: pointer; }
+.handle { cursor: move; }
+.chip.own circle:nth-of-type(3) { transition: r .15s; }
+.pitch.tool-move .chip:hover circle:last-of-type { stroke-width: .6; }
+
+.zone-pulse { animation: zp 2.4s ease-in-out infinite; }
+@keyframes zp { 50% { opacity: .55; } }
+
+.full-pitch { width: min(100%, calc((100dvh - 250px) * 111 / 74)); min-width: min(100%, 520px); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

@@ -14,18 +14,30 @@ export function DataModal({ mode, data, onClose, onImport }: {
   const [msg, setMsg] = useState<{ ok: boolean; t: string } | null>(null);
   const saved = Object.values(data.matchups).filter((m) => m.touched).length;
 
-  const download = () => {
+  const download = async () => {
+    const d = new Date();
+    const filename = `modelo-de-juego_${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.json`;
     try {
+      // Dentro del visor de artefactos de Claude: capacidad "downloads"
+      const host = (window as unknown as { claude?: { use: (n: string) => Promise<any> } }).claude;
+      if (host?.use) {
+        const dl = await host.use('downloads');
+        if (dl) {
+          await dl.save({ filename, data: json });
+          setMsg({ ok: true, t: 'Archivo guardado.' });
+          return;
+        }
+      }
+      // Hosting normal (Vercel / Netlify)
       const blob = new Blob([json], { type: 'application/json' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      const d = new Date();
-      a.download = `modelo-de-juego_${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.json`;
+      a.download = filename;
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 1000);
       setMsg({ ok: true, t: 'Descarga iniciada. Si tu navegador la bloquea, usá “Copiar JSON”.' });
     } catch {
-      setMsg({ ok: false, t: 'La descarga no está disponible aquí: usá “Copiar JSON”.' });
+      setMsg({ ok: false, t: 'No se pudo descargar: usá “Copiar JSON”.' });
     }
   };
   const copy = async () => {

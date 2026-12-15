@@ -49,7 +49,7 @@ const loadUI = (): { own: OwnSystem; rival: RivalSystem } => {
     const u = JSON.parse(localStorage.getItem(UI_KEY) || '{}');
     if (OWN_SYSTEMS.includes(u.own) && RIVAL_SYSTEMS.includes(u.rival)) return u;
   } catch { /* noop */ }
-  return { own: '3-4-3', rival: '4-4-2' };
+  return { own: '4-3-3', rival: '4-4-2' };
 };
 
 export default function App() {

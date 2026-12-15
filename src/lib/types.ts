@@ -2,7 +2,7 @@
 // Modelo de datos (JSON puro → listo para Supabase / Firebase)
 // ─────────────────────────────────────────────────────────────
 
-export const OWN_SYSTEMS = ['3-4-3', '4-3-3'] as const;
+export const OWN_SYSTEMS = ['4-3-3', '4-4-2', '4-3-1-2', '4-2-3-1', '4-2-2-2'] as const;
 export type OwnSystem = (typeof OWN_SYSTEMS)[number];
 
 export const RIVAL_SYSTEMS = [

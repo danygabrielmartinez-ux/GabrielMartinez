@@ -77,31 +77,35 @@ export function normalize(input: unknown): AppData {
       updatedAt: m.updatedAt || def.updatedAt,
     };
   }
+  // enfrentamientos de sistemas que ya no se muestran (p. ej. 3-4-3): se conservan en los datos y en Exportar
+  for (const [key, m] of Object.entries(d.matchups as Record<string, MatchupState>)) {
+    if (!base.matchups[key] && m && m.boards) base.matchups[key] = m;
+  }
   base.updatedAt = d.updatedAt || base.updatedAt;
   return base;
 }
 
-/** Ejemplo inicial para que la primera vista no esté vacía (3-4-3 vs 4-4-2, salida). */
+/** Ejemplo inicial para que la primera vista no esté vacía (4-3-3 vs 4-4-2, salida). */
 export function seedExample(data: AppData): AppData {
-  const key = matchupKey('3-4-3', '4-4-2');
+  const key = matchupKey('4-3-3', '4-4-2');
   const m = data.matchups[key];
   const s = m.boards.salida;
   const p = (id: string) => s.players.find((x) => x.id === id)!;
-  const lib = p('own-3'), dci = p('own-2'), mci = p('own-6'), cri = p('own-5'), ei = p('own-9');
+  const li = p('own-2'), dci = p('own-3'), mcd = p('own-6'), ini = p('own-7'), ei = p('own-9');
   s.strokes = [
-    { id: 'ex1', kind: 'pase', a: { x: lib.x + 2, y: lib.y }, b: { x: dci.x + 1.5, y: dci.y + 1.5 } },
-    { id: 'ex2', kind: 'conduccion', a: { x: dci.x + 2, y: dci.y }, b: { x: dci.x + 14, y: dci.y - 2 } },
-    { id: 'ex3', kind: 'pase', a: { x: dci.x + 15, y: dci.y - 2 }, b: { x: mci.x + 2, y: mci.y - 1 }, c: { x: dci.x + 20, y: dci.y + 6 } },
-    { id: 'ex4', kind: 'desmarque', a: { x: cri.x + 2, y: cri.y + 1 }, b: { x: ei.x + 6, y: ei.y - 6 }, c: { x: cri.x + 16, y: cri.y - 3 } },
-    { id: 'ex5', kind: 'sombra', a: { x: 27, y: 37 }, b: { x: 38, y: 27 } },
+    { id: 'ex1', kind: 'pase', a: { x: dci.x + 2, y: dci.y }, b: { x: li.x + 1.5, y: li.y + 1.5 } },
+    { id: 'ex2', kind: 'conduccion', a: { x: li.x + 2, y: li.y }, b: { x: li.x + 12, y: li.y } },
+    { id: 'ex3', kind: 'pase', a: { x: li.x + 13, y: li.y + 1 }, b: { x: ini.x + 1.5, y: ini.y + 1.5 }, c: { x: li.x + 16, y: li.y + 8 } },
+    { id: 'ex4', kind: 'desmarque', a: { x: ei.x + 2, y: ei.y + 1 }, b: { x: ei.x + 14, y: ei.y + 8 }, c: { x: ei.x + 9, y: ei.y - 1 } },
+    { id: 'ex5', kind: 'pase', a: { x: dci.x + 1, y: dci.y + 2 }, b: { x: mcd.x - 1.5, y: mcd.y - 1 } },
   ];
   s.zones = { '6': 'cyan', '10': 'lime' };
-  s.texts = [{ id: 'ext', text: '3v2 primera línea', x: 4, y: 10, color: 'cyan' }];
+  s.texts = [{ id: 'ext', text: 'Pivote entre puntas', x: mcd.x - 6, y: mcd.y + 5, color: 'cyan' }];
   s.notes =
     'Ejemplo — borrá y escribí tus consignas.\n\n' +
-    'HOMBRE LIBRE: 3v2 ante los dos puntas; el libre fija y el central que recibe conduce.\n' +
-    'SUPERIORIDAD: carrilero alto + extremo por dentro = 2v1 sobre el lateral.\n' +
-    'ZONA OBJETIVO: Z6 para el pase vertical al mediocentro perfilado.';
+    'HOMBRE LIBRE: 2 centrales + pivote ante los dos puntas; si saltan al pivote, conduce el central.\n' +
+    'SUPERIORIDAD: lateral + interior + extremo = 3v2 por fuera sobre el lateral y el volante rival.\n' +
+    'ZONA OBJETIVO: Z6 para el pase al interior perfilado.';
   m.touched = true;
   return data;
 }

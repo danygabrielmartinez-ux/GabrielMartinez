@@ -79,7 +79,7 @@ export function DataModal({ mode, data, onClose, onImport }: {
         {mode === 'export' ? (
           <>
             <p className="mb-3 text-sm text-zinc-400">
-              Respaldo completo de los 18 enfrentamientos ({saved} con trabajo guardado), con ambas pizarras y notas.
+              Respaldo completo de los 45 enfrentamientos ({saved} con trabajo guardado), con sus cuatro pizarras y notas.
             </p>
             <textarea readOnly value={json} rows={10} id="export-json"
               className="w-full rounded-lg border border-steel bg-void px-3 py-2 font-mono text-[13px] text-zinc-300" />

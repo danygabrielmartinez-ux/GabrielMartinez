@@ -11,7 +11,8 @@ export const RIVAL_SYSTEMS = [
 ] as const;
 export type RivalSystem = (typeof RIVAL_SYSTEMS)[number];
 
-export type BoardKind = 'salida' | 'presion';
+export const BOARD_KINDS = ['salida', 'presion', 'defensiva', 'ofensiva'] as const;
+export type BoardKind = (typeof BOARD_KINDS)[number];
 export type Team = 'own' | 'rival';
 
 /** Coordenadas en metros sobre una cancha de 105 × 68. El equipo propio ataca hacia la derecha. */

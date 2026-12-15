@@ -1,5 +1,5 @@
 import type { AppData, BoardKind, BoardState, MatchupState, OwnSystem, RivalSystem } from './types';
-import { OWN_SYSTEMS, RIVAL_SYSTEMS, matchupKey } from './types';
+import { BOARD_KINDS, OWN_SYSTEMS, RIVAL_SYSTEMS, matchupKey } from './types';
 import { basePlayers } from './formations';
 
 /**
@@ -39,7 +39,7 @@ export const emptyBoard = (own: OwnSystem, rival: RivalSystem, kind: BoardKind):
 export const emptyMatchup = (own: OwnSystem, rival: RivalSystem): MatchupState => ({
   own,
   rival,
-  boards: { salida: emptyBoard(own, rival, 'salida'), presion: emptyBoard(own, rival, 'presion') },
+  boards: Object.fromEntries(BOARD_KINDS.map((k) => [k, emptyBoard(own, rival, k)])) as MatchupState['boards'],
   touched: false,
   updatedAt: new Date().toISOString(),
 });
@@ -62,8 +62,8 @@ export function normalize(input: unknown): AppData {
     const fix = (kind: BoardKind): BoardState => {
       const b = m.boards[kind] ?? ({} as BoardState);
       return {
-        // enfrentamientos sin trabajo guardado toman siempre la formación base vigente
-        players: m.touched && Array.isArray(b.players) && b.players.length ? b.players : def.boards[kind].players,
+        // pizarras sin trabajo guardado (o nuevas, como defensiva/ofensiva) toman la formación base vigente
+        players: m.touched && m.boards[kind] && Array.isArray(b.players) && b.players.length ? b.players : def.boards[kind].players,
         strokes: Array.isArray(b.strokes) ? b.strokes : [],
         zones: b.zones && typeof b.zones === 'object' ? b.zones : {},
         texts: Array.isArray(b.texts) ? b.texts : [],
@@ -72,7 +72,7 @@ export function normalize(input: unknown): AppData {
     };
     base.matchups[key] = {
       ...def,
-      boards: { salida: fix('salida'), presion: fix('presion') },
+      boards: Object.fromEntries(BOARD_KINDS.map((k) => [k, fix(k)])) as MatchupState['boards'],
       touched: !!m.touched,
       updatedAt: m.updatedAt || def.updatedAt,
     };

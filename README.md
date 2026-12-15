@@ -1,6 +1,6 @@
 # Modelo de Juego - DT Gabriel Martínez
 
-Pizarra táctica para planificar planes de partido: 2 sistemas propios (3-4-3, 4-3-3) × 9 sistemas rivales = 18 enfrentamientos, cada uno con dos pizarras (**Salida desde el arco propio** y **Presión a la salida rival**) y notas.
+Pizarra táctica para planificar planes de partido: 2 sistemas propios (3-4-3, 4-3-3) × 9 sistemas rivales = 18 enfrentamientos, cada uno con cuatro pizarras (**Salida desde el arco propio**, **Presión a la salida rival**, **Fase defensiva** y **Fase ofensiva**) y notas.
 
 ## Usar en local
 ```bash
@@ -16,7 +16,7 @@ npm run dev
 ## Datos
 - Guardado automático en `localStorage` (clave `modelo-de-juego:dt-gabriel-martinez:v1`).
 - Exportar / Importar todo en JSON desde el encabezado.
-- Esquema en `src/lib/types.ts` (`AppData` → `matchups["3-4-3__vs__4-4-2"].boards.salida|presion`). Coordenadas en metros (cancha 105×68, el equipo propio ataca hacia la derecha).
+- Esquema en `src/lib/types.ts` (`AppData` → `matchups["3-4-3__vs__4-4-2"].boards.salida|presion|defensiva|ofensiva`). Coordenadas en metros (cancha 105×68, el equipo propio ataca hacia la derecha).
 - Para sincronizar entre dispositivos: implementar `StorageAdapter` (`src/lib/storage.ts`) con Supabase/Firebase — ejemplo listo en `src/lib/cloudAdapter.example.ts` — y cambiar `storage` en `src/App.tsx`.
 
 ## Grilla

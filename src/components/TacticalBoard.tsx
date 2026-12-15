@@ -46,11 +46,11 @@ export function TacticalBoard({ kind, index, title, subtitle, value, base, histo
   const drag = useRef<Drag | null>(null);
   const pendingText = useRef<Pt | null>(null);
   const [, tick] = useState(0);
-  const [tool, setTool] = useState<Tool>(kind === 'presion' ? 'arrow' : 'move');
-  const [arrowKind, setArrowKind] = useState<StrokeKind>(kind === 'presion' ? 'salto' : 'pase');
-  const [lineKind, setLineKind] = useState<StrokeKind>(kind === 'presion' ? 'sombra' : 'cobertura');
+  const [tool, setTool] = useState<Tool>(kind === 'salida' ? 'move' : kind === 'defensiva' ? 'line' : 'arrow');
+  const [arrowKind, setArrowKind] = useState<StrokeKind>(kind === 'presion' ? 'salto' : kind === 'ofensiva' ? 'desmarque' : 'pase');
+  const [lineKind, setLineKind] = useState<StrokeKind>(kind === 'presion' ? 'sombra' : kind === 'defensiva' ? 'basculacion' : 'cobertura');
   const [curved, setCurved] = useState(false);
-  const [zoneColor, setZoneColor] = useState<ZoneColor>(kind === 'presion' ? 'magenta' : 'cyan');
+  const [zoneColor, setZoneColor] = useState<ZoneColor>(kind === 'presion' || kind === 'defensiva' ? 'magenta' : 'cyan');
   const [textColor, setTextColor] = useState<ZoneColor | 'white'>('white');
   const [labels, setLabels] = useState(true);
   const [roles, setRoles] = useState(false);

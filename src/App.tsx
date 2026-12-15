@@ -24,6 +24,18 @@ const BOARDS: { kind: BoardKind; title: string; subtitle: string; presets: strin
     subtitle: 'Saltos de presión y bloqueo de líneas de pase',
     presets: ['Triggers de presión', 'Orientación', 'Zona de trampa', 'Coberturas'],
   },
+  {
+    kind: 'defensiva',
+    title: 'Fase defensiva',
+    subtitle: 'Bloque propio, basculaciones y coberturas ante el ataque rival',
+    presets: ['Altura del bloque', 'Basculación', 'Marcas y vigilancias', 'Defensa del área'],
+  },
+  {
+    kind: 'ofensiva',
+    title: 'Fase ofensiva',
+    subtitle: 'Ataque posicional y finalización en campo rival',
+    presets: ['Ocupación de carriles', 'Desmarques de ruptura', 'Zona de finalización', 'Vigilancias (contraataque)'],
+  },
 ];
 
 const isTouched = (own: OwnSystem, rival: RivalSystem, kind: BoardKind, b: BoardState) => {
@@ -175,8 +187,26 @@ export default function App() {
             </p>
           </div>
 
+          {/* accesos rápidos a las 4 pizarras */}
+          <nav className="-mx-4 mb-4 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0" aria-label="Pizarras">
+            {BOARDS.map((b, i) => {
+              const bd = m.boards[b.kind];
+              const has = isTouched(own, rival, b.kind, bd);
+              return (
+                <button key={b.kind}
+                  onClick={() => document.getElementById(`pizarra-${b.kind}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+                  className="flex h-10 shrink-0 items-center gap-2 rounded-lg border border-steel bg-graphite/60 px-3 text-sm text-zinc-300 transition hover:border-cyan-neon/60 hover:text-snow">
+                  <span className="font-mono font-semibold text-cyan-neon">P{i + 1}</span>
+                  {b.title}
+                  {has && <span className="h-2 w-2 rounded-full bg-lime-neon shadow-[0_0_8px_#39FF14]" />}
+                </button>
+              );
+            })}
+          </nav>
+
           <div className="grid gap-5 2xl:grid-cols-2">
             {BOARDS.map((b, i) => (
+              <div key={b.kind} id={`pizarra-${b.kind}`} className="min-w-0 scroll-mt-4 lg:scroll-mt-[150px]">
               <TacticalBoard
                 key={`${key}/${b.kind}`}
                 kind={b.kind}
@@ -189,6 +219,7 @@ export default function App() {
                 onChange={(next) => updateBoard(b.kind, next)}
                 notePresets={b.presets}
               />
+              </div>
             ))}
           </div>
         </main>

@@ -71,6 +71,8 @@ export const FORMATIONS: Record<string, Slot[]> = {
  * Bandas de profundidad (x en metros) por fase.
  *  - salida:  propio saca desde su arco (izq.), rival presiona alto.
  *  - presion: propio presiona en campo rival, rival sale desde su arco (der.).
+ *  - defensiva: bloque propio medio/bajo, rival en ataque posicional.
+ *  - ofensiva: ataque posicional propio en campo rival, rival en bloque medio/bajo.
  */
 const PHASE: Record<BoardKind, Record<Team, { gk: number; from: number; to: number }>> = {
   salida: {
@@ -80,6 +82,14 @@ const PHASE: Record<BoardKind, Record<Team, { gk: number; from: number; to: numb
   presion: {
     own: { gk: 20, from: 44, to: 84 },
     rival: { gk: 101.5, from: 89, to: 46 },
+  },
+  defensiva: {
+    own: { gk: 4, from: 20, to: 50 },
+    rival: { gk: 96, from: 62, to: 22 },
+  },
+  ofensiva: {
+    own: { gk: 30, from: 50, to: 90 },
+    rival: { gk: 101.5, from: 91, to: 60 },
   },
 };
 

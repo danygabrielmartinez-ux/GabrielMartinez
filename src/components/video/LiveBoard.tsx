@@ -3,7 +3,7 @@ import type { Pt } from '../../lib/types';
 import { mode, playersBetween, teamShape, type Line, type Shape, type TPlayer } from '../../lib/video/tactics';
 import { STEP } from '../../lib/video/tracks';
 
-export interface LivePos extends TPlayer { team: 'own' | 'rival' }
+export interface LivePos extends TPlayer { team: 'own' | 'rival'; stale?: boolean }
 
 const COL = { own: '#00F0FF', rival: '#FF2A85' } as const;
 const AMBER = '#FFB020';
@@ -13,7 +13,7 @@ interface Props {
   W: number;
   polylines: Pt[][];
   time: number;
-  getPositions: (t: number) => LivePos[];
+  getPositions: (t: number, withStale?: boolean) => LivePos[];
 }
 
 type View = 'own' | 'rival' | 'both';
@@ -25,7 +25,9 @@ export function LiveBoard({ L, W, polylines, time, getPositions }: Props) {
   const [showSpaces, setShowSpaces] = useState(true);
   const [sel, setSel] = useState<string[]>([]);
 
-  const pos = getPositions(time);
+  const shown = getPositions(time, true);
+  const pos = shown.filter((p) => !p.stale);
+  const ghosts = shown.filter((p) => p.stale);
   const own = pos.filter((p) => p.team === 'own'), rival = pos.filter((p) => p.team === 'rival');
   const mean = (a: LivePos[]) => a.reduce((s, p) => s + p.x, 0) / a.length;
   const autoRight = own.length && rival.length ? mean(own) <= mean(rival) : true;
@@ -145,6 +147,14 @@ export function LiveBoard({ L, W, polylines, time, getPositions }: Props) {
           );
         })}
 
+        {/* jugadores perdidos: última posición conocida, atenuados */}
+        {ghosts.map((p) => (
+          <g key={p.id} transform={`translate(${p.x},${p.y})`} opacity={0.45} pointerEvents="none">
+            <circle r={1.9} fill="none" stroke={p.team === 'own' ? COL.own : '#A1A1AA'} strokeWidth={0.35} strokeDasharray="0.8 0.5" />
+            <text textAnchor="middle" dy="0.68" fontSize={1.8} fontWeight={700} fontFamily="JetBrains Mono, monospace" fill="#FAFAFA">{p.num}</text>
+          </g>
+        ))}
+
         {/* jugadores */}
         {pos.map((p) => {
           const dim = view !== 'both' && p.team !== view;
@@ -165,6 +175,13 @@ export function LiveBoard({ L, W, polylines, time, getPositions }: Props) {
         Tocá jugadores en la pizarra para medir distancias entre ellos (en el orden en que los tocás).
         {sel.length > 0 && <button onClick={() => setSel([])} className="ml-2 font-medium text-magenta-neon hover:underline">Limpiar selección</button>}
       </p>
+
+      {ghosts.length > 0 && (
+        <p className="rounded-lg border border-[#FFB020]/50 px-3 py-2 text-[13px] text-[#FFB020]">
+          {ghosts.length === 1 ? 'Hay 1 jugador perdido' : `Hay ${ghosts.length} jugadores perdidos`} (punteado{ghosts.length > 1 ? 's' : ''}: {ghosts.map((g) => '#' + g.num).join(', ')}).
+          {' '}No cuenta{ghosts.length > 1 ? 'n' : ''} para el sistema. Para corregirlo: pausá, andá a <b>2 · Jugadores</b>, elegilo en la lista y tocá dónde está en el video; al darle Play se sigue solo.
+        </p>
+      )}
 
       {/* métricas */}
       <div className={'grid gap-3 ' + (teams.length > 1 ? 'sm:grid-cols-2' : '')}>

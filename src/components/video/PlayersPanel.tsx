@@ -35,6 +35,8 @@ interface Props {
   onDuration: (v: number) => void;
   onTrack: () => void;
   onStop: () => void;
+  autoTrack: boolean;
+  onAutoTrack: (v: boolean) => void;
   onDeleteAll: () => void;
 }
 
@@ -95,6 +97,11 @@ export function PlayersPanel(p: Props) {
                 ? `Se siguen los ${visible} jugadores que tienen posición en este momento.`
                 : 'Marcá jugadores en este momento del video para poder seguirlos.'}
             </p>
+            <label className="flex w-full items-center gap-2 text-[13px] text-zinc-300">
+              <input id="auto-track" type="checkbox" checked={p.autoTrack} onChange={(e) => p.onAutoTrack(e.target.checked)}
+                className="h-4 w-4 accent-[#00F0FF]" />
+              Seguir automáticamente al darle Play
+            </label>
             {p.lastResult && <p className="w-full text-[13px] text-lime-neon">{p.lastResult}</p>}
           </div>
         )}

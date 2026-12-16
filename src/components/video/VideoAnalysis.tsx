@@ -152,12 +152,22 @@ export function VideoAnalysis({ own }: { own: OwnSystem }) {
     setPlayers((ps) => ps.map((pl) => (pl.id === id ? { ...pl, samples: { ...pl.samples, [k]: [r4(p.x), r4(p.y), 1] }, lostAt: undefined } : pl)));
 
   const selMissing = players.find((x) => x.id === pSel && !posAt(x, time));
-  const getPositions = useCallback((t: number): LivePos[] => {
+  const getPositions = useCallback((t: number, withStale = false): LivePos[] => {
     if (!H) return [];
     return players.flatMap((pl) => {
-      const f = posAt(pl, t);
+      let f: Pt | null = posAt(pl, t);
+      let stale = false;
+      if (!f && withStale) {
+        // sin posición ahora: se muestra (atenuado) donde se lo vio por última vez en los 10 s anteriores
+        const k = stepOf(t);
+        for (let j = k - 1; j >= k - 100 && !f; j--) {
+          const sm = pl.samples[j];
+          if (sm) f = { x: sm[0], y: sm[1] };
+        }
+        stale = !!f;
+      }
       const q = f && applyH(H, f);
-      return q ? [{ id: pl.id, num: pl.num, team: pl.team, x: q.x, y: q.y }] : [];
+      return q ? [{ id: pl.id, num: pl.num, team: pl.team, x: q.x, y: q.y, stale }] : [];
     });
   }, [players, H]);
 
@@ -253,35 +263,88 @@ export function VideoAnalysis({ own }: { own: OwnSystem }) {
     },
   };
 
-  const startTracking = async () => {
+  // estado más reciente, para los eventos del video (play / timeupdate)
+  const live = useRef({ players, run, mode, trackDur, H, Hinv, auto: true });
+  live.current = { ...live.current, players, run, mode, trackDur, H, Hinv };
+  const runningRef = useRef(false);
+  const autoTried = useRef(-1);
+  const [autoTrack, setAutoTrack] = useState(true);
+  live.current.auto = autoTrack;
+
+  /** Sigue a los jugadores desde `fromT`. Con `resume`, al terminar vuelve a ese momento y reproduce. */
+  const startTracking = async (opts: { fromT?: number; resume?: boolean } = {}) => {
     const v = videoEl.current;
-    if (!v || !H || !Hinv || run) return;
-    const fromT = Math.round(v.currentTime / STEP) * STEP;
-    const toT = trackDur ? Math.min(v.duration, fromT + trackDur) : v.duration;
+    const L = live.current;
+    if (!v || !L.H || !L.Hinv || runningRef.current) return;
+    runningRef.current = true;
+    const fromT = Math.round((opts.fromT ?? v.currentTime) / STEP) * STEP;
+    const toT = L.trackDur ? Math.min(v.duration, fromT + L.trackDur) : v.duration;
     stopRef.current = false;
     setPlacing(null);
     setLastResult(null);
-    const copy = players.map((p) => ({ ...p, samples: { ...p.samples } }));
+    const copy = L.players.map((p) => ({ ...p, samples: { ...p.samples } }));
     const snap = () => copy.map((p) => ({ ...p, samples: { ...p.samples } }));
     setRun({ k: stepOf(fromT), k0: stepOf(fromT), k1: stepOf(toT) });
     let last = 0;
-    const res = await runTracking({
-      video: v, players: copy, fromT, toT, img2pitch: H, pitch2img: Hinv,
-      shouldStop: () => stopRef.current,
-      onProgress: (k, k0, k1) => {
-        setRun({ k, k0, k1 });
-        if (k - last >= 3) { last = k; setPlayers(snap()); }
-      },
-    });
-    const final = snap();
-    setPlayers(final);
-    setRun(null);
-    if (tracksKey) saveTracks(tracksKey, final);
+    let res = { lost: 0, steps: 0 };
+    try {
+      res = await runTracking({
+        video: v, players: copy, fromT, toT, img2pitch: L.H, pitch2img: L.Hinv,
+        shouldStop: () => stopRef.current,
+        onProgress: (k, k0, k1) => {
+          setRun({ k, k0, k1 });
+          if (k - last >= 3) { last = k; setPlayers(snap()); }
+        },
+      });
+    } finally {
+      const final = snap();
+      live.current.players = final;
+      setPlayers(final);
+      setRun(null);
+      runningRef.current = false;
+      if (tracksKey) saveTracks(tracksKey, final);
+    }
     setLastResult(
       `Listo: ${(res.steps * STEP).toFixed(1)} s analizados` +
-        (res.lost ? ` · ${res.lost} pérdida${res.lost > 1 ? 's' : ''} para revisar (en naranja en la lista)` : ' · sin pérdidas'),
+        (res.lost ? ` · ${res.lost} pérdida${res.lost > 1 ? 's' : ''} para revisar (en naranja en la lista del paso 2)` : ' · sin pérdidas'),
     );
+    if (opts.resume && !stopRef.current) {
+      v.currentTime = fromT;
+      v.play().catch(() => undefined);
+    } else v.currentTime = fromT;
   };
+
+  /** ¿Hay jugadores con posición ahora pero todavía sin seguir hacia adelante? */
+  const needsTracking = (ps: TrackedPlayer[], t: number) => {
+    const k = stepOf(t);
+    return ps.some((pl) => posAt(pl, t) && !pl.samples[k + 1] && !pl.samples[k + 2] && !(pl.lostAt !== undefined && pl.lostAt <= k + 2));
+  };
+
+  // Seguimiento automático: al reproducir, si hay jugadores marcados sin seguir, se siguen solos.
+  const [vidReady, setVidReady] = useState(0);
+  useEffect(() => {
+    const v = videoEl.current;
+    if (!v) return;
+    const check = () => {
+      const L = live.current;
+      if (!L.auto || L.mode === 'calib' || runningRef.current || v.paused || v.ended) return;
+      const t = v.currentTime;
+      const k = stepOf(t);
+      if (autoTried.current === k || !needsTracking(L.players, t)) return;
+      if (v.duration - t < STEP * 2) return;
+      autoTried.current = k;
+      v.pause();
+      void startTracking({ fromT: t, resume: true });
+    };
+    const onPlay = () => {
+      if (runningRef.current) { v.pause(); return; }
+      check();
+    };
+    v.addEventListener('play', onPlay);
+    v.addEventListener('timeupdate', check);
+    return () => { v.removeEventListener('play', onPlay); v.removeEventListener('timeupdate', check); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [vidReady, file?.key]);
 
   const quality = !H
     ? null
@@ -309,11 +372,15 @@ export function VideoAnalysis({ own }: { own: OwnSystem }) {
         ? <>Hacé clic en el video donde está ahora el <b className={selMissing.team === 'own' ? 'text-cyan-neon' : 'text-magenta-neon'}>#{selMissing.num}</b> para reubicarlo; después tocá <b className="text-snow">Seguir jugadores</b>.</>
       : !players.length
         ? <>Pausá en el inicio de la jugada y marcá a los jugadores con <b className="text-snow">+ Equipo propio</b> y <b className="text-snow">+ Rival</b>.</>
-        : <>Tocá <b className="text-snow">Seguir jugadores</b>. Si alguno se pierde o se cambia, pausá, arrastralo a su lugar y volvé a seguir desde ahí.</>;
+        : <>Dale <b className="text-snow">Play</b> (o tocá <b className="text-snow">Seguir jugadores</b>). Si alguno se pierde o se cambia, pausá, arrastralo a su lugar y volvé a seguir desde ahí.</>;
 
-  const boardInstruction = !players.length
-    ? <>Primero marcá y seguí jugadores en el paso <b className="text-snow">2 · Jugadores</b>.</>
-    : <>Reproducí el video: la pizarra replica las posiciones reales y recalcula líneas, sistema y distancias en cada momento.</>;
+  const boardInstruction = run
+    ? <>Siguiendo a los jugadores… en un momento el video sigue solo.</>
+    : placing
+      ? <>Tocá los <b className={placing === 'own' ? 'text-cyan-neon' : 'text-magenta-neon'}>pies</b> de cada jugador {placing === 'own' ? 'propio' : 'rival'} en el video. Aparecen al instante en la pizarra. Al final tocá <b className="text-snow">Terminar de marcar</b>.</>
+      : !players.length
+        ? <>Pausá el video, tocá <b className="text-snow">+ Propio</b> o <b className="text-snow">+ Rival</b> (arriba de la pizarra) y marcá los pies de cada jugador. Después dale <b className="text-snow">Play</b>: se siguen solos.</>
+        : <>Dale <b className="text-snow">Play</b>: los jugadores se siguen solos y la pizarra se mueve con ellos (líneas, sistema y distancias en cada momento).</>;
 
   const onPoint = (id: string, p: Pt, final: boolean) => {
     const next = { ...calib, points: { ...calib.points, [id]: p } };
@@ -454,7 +521,7 @@ export function VideoAnalysis({ own }: { own: OwnSystem }) {
                 onSelect={(id) => setSelectedId(id)}
                 onProbe={setProbe}
                 layer={layer}
-                onVideo={(v) => { videoEl.current = v; }}
+                onVideo={(v) => { if (videoEl.current !== v) { videoEl.current = v; setVidReady((n) => n + 1); } }}
                 onTime={setTime}
                 onError={() => setError('Tu navegador no puede reproducir este video. Convertilo a MP4 (H.264) e intentá de nuevo.')}
               />
@@ -463,7 +530,21 @@ export function VideoAnalysis({ own }: { own: OwnSystem }) {
 
           {mode === 'board' ? (
             <aside className="glass flex min-w-0 flex-col gap-3 rounded-2xl p-3 sm:p-4">
-              <h3 className="font-display text-lg font-semibold text-snow">Pizarra 2D en vivo</h3>
+              <div className="flex flex-wrap items-center gap-2">
+                <h3 className="mr-auto font-display text-lg font-semibold text-snow">Pizarra 2D en vivo</h3>
+                {(['own', 'rival'] as const).map((team) => (
+                  <button key={team} disabled={!!run} onClick={() => setPlacing((pl) => (pl === team ? null : team))}
+                    className={'flex h-9 items-center gap-2 rounded-lg border px-2.5 text-[13px] font-medium transition disabled:opacity-40 ' +
+                      (placing === team
+                        ? team === 'own' ? 'border-cyan-neon bg-cyan-neon/10 text-cyan-neon shadow-neon' : 'border-magenta-neon bg-magenta-neon/10 text-magenta-neon shadow-magenta'
+                        : 'border-steel bg-graphite/70 text-zinc-300 hover:text-snow')}>
+                    <span className={'h-2.5 w-2.5 rounded-full border-2 ' + (team === 'own' ? 'border-cyan-neon bg-snow' : 'border-magenta-neon bg-steel')} />
+                    {placing === team ? 'Terminar de marcar' : team === 'own' ? '+ Propio' : '+ Rival'}
+                  </button>
+                ))}
+              </div>
+              {run && <TrackProgress run={run} onStop={() => { stopRef.current = true; }} />}
+              {!run && lastResult && <p className="text-[13px] text-lime-neon">{lastResult}</p>}
               <LiveBoard L={calib.fieldL} W={calib.fieldW} polylines={polylines} time={time} getPositions={getPositions} />
             </aside>
           ) : mode === 'players' ? (
@@ -499,7 +580,9 @@ export function VideoAnalysis({ own }: { own: OwnSystem }) {
                 onNum={(id, n) => setPlayers((ps) => ps.map((pl) => (pl.id === id ? { ...pl, num: n } : pl)))}
                 onSize={(id, sz) => setPlayers((ps) => ps.map((pl) => (pl.id === id ? { ...pl, size: sz } : pl)))}
                 onDuration={setTrackDur}
-                onTrack={startTracking}
+                onTrack={() => void startTracking()}
+                autoTrack={autoTrack}
+                onAutoTrack={setAutoTrack}
                 onStop={() => { stopRef.current = true; }}
                 onDeleteAll={() => { setPlayers([]); setPSel(null); }}
               />
@@ -590,5 +673,19 @@ function NumField({ id, label, value, min, max, onChange }: { id: string; label:
         onKeyDown={(e) => e.key === 'Enter' && commit()}
         className="h-10 w-20 rounded-lg border border-steel bg-graphite px-2 text-base text-snow focus:border-cyan-neon/70 focus:outline-none" />
     </label>
+  );
+}
+
+function TrackProgress({ run, onStop }: { run: TrackRun; onStop: () => void }) {
+  const pct = Math.round(((run.k - run.k0) / Math.max(1, run.k1 - run.k0)) * 100);
+  return (
+    <div className="flex items-center gap-3 rounded-xl border border-cyan-neon/40 bg-void/60 px-3 py-2" role="status">
+      <span className="text-sm text-snow">Siguiendo jugadores…</span>
+      <div className="h-2 flex-1 overflow-hidden rounded-full bg-steel">
+        <div className="h-full bg-cyan-neon shadow-[0_0_10px_#00F0FF]" style={{ width: `${pct}%` }} />
+      </div>
+      <span className="font-mono text-[13px] text-zinc-400">{pct}%</span>
+      <button onClick={onStop} className="text-[13px] font-medium text-magenta-neon hover:underline">Detener</button>
+    </div>
   );
 }

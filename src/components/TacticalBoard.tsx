@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
+import type { SetPieceKind } from '../lib/setPieces';
 import type { BoardContent, BoardKind, BoardState, Player, Pt, Stroke, StrokeKind, TextLabel, ZoneColor } from '../lib/types';
 import { FIELD_H, FIELD_W } from '../lib/formations';
 import { COLORS, STROKES, clampPt, controlFromMid, curveMid, defaultCurve, dist, strokePath, uid, zoneAt } from '../lib/geometry';
@@ -28,7 +29,7 @@ const TEXT_OPTS: (ZoneColor | 'white')[] = ['white', 'cyan', 'lime', 'magenta'];
 const content = (b: BoardState): BoardContent => ({ players: b.players, strokes: b.strokes, zones: b.zones, texts: b.texts });
 
 interface Props {
-  kind: BoardKind;
+  kind: BoardKind | SetPieceKind;
   index: number;
   title: string;
   subtitle: string;

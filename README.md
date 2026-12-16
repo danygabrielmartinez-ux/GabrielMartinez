@@ -25,6 +25,13 @@ npm run dev
 ## Atajos
 Ctrl/⌘+Z deshacer · Ctrl/⌘+Shift+Z rehacer · Supr borrar trazo/texto seleccionado · Esc salir de pantalla completa.
 
+## ABP · Acciones a balón parado (en cada sistema propio → pestaña "ABP · Balón parado")
+Ocho pizarras completas (fichas, flechas, líneas, zonas, textos, notas, deshacer/rehacer, pantalla completa):
+córner a favor / en contra, tiro libre lateral a favor / en contra, tiro libre frontal a favor / en contra y saque de banda a favor / en contra.
+Cada una arranca con los 22 jugadores ubicados según la jugada (con roles: POR, LAN lanzador, ZON zonal, MAR marca, PAL palo, BAR barrera, REC rechace, EQU equilibrio, CTR contraataque, APO apoyo).
+El equipo propio ataca hacia la derecha: las "a favor" se juegan sobre el arco rival y las "en contra" sobre el propio.
+Se guardan en `AppData.abp[sistema]` (autoguardado e incluidas en Exportar/Importar). Archivo: `src/lib/setPieces.ts`.
+
 ## Video-análisis por momentos del juego (en cada sistema propio → pestaña "Video-análisis")
 El video se reproduce en el navegador: no se sube a ningún servidor.
 

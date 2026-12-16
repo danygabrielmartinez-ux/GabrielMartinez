@@ -65,6 +65,8 @@ export interface MatchupState {
   updatedAt: string;     // ISO
 }
 
+import type { SetPieceBoards } from './setPieces';
+
 // ── Video-análisis por momentos del juego ───────────────────
 
 export const MOMENT_PHASES = ['inicio_propio', 'inicio_rival', 'ofensiva', 'defensiva'] as const;
@@ -99,6 +101,7 @@ export interface AppData {
   updatedAt: string;
   matchups: Record<string, MatchupState>;   // clave: matchupKey(own, rival)
   video?: Record<string, VideoLibrary>;      // video-análisis por sistema propio (clave: sistema)
+  abp?: Record<string, SetPieceBoards>;      // pelotas paradas por sistema propio (clave: sistema)
 }
 
 export const matchupKey = (own: OwnSystem, rival: RivalSystem) => `${own}__vs__${rival}`;

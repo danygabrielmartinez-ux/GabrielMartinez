@@ -2,6 +2,7 @@ import type { AppData, BoardKind, BoardState, MatchupState, OwnSystem, RivalSyst
 import { BOARD_KINDS, OWN_SYSTEMS, RIVAL_SYSTEMS, matchupKey } from './types';
 import { basePlayers } from './formations';
 import { sanitizeVideo } from './moments';
+import { sanitizeSetPieces } from './setPieces';
 
 /**
  * Capa de persistencia intercambiable.
@@ -84,6 +85,8 @@ export function normalize(input: unknown): AppData {
   }
   const video = sanitizeVideo((d as { video?: unknown }).video);
   if (video) base.video = video;
+  const abp = sanitizeSetPieces((d as { abp?: unknown }).abp);
+  if (abp) base.abp = abp;
   base.updatedAt = d.updatedAt || base.updatedAt;
   return base;
 }

@@ -7,11 +7,13 @@ import { TacticalBoard, type History } from './components/TacticalBoard';
 import { DataModal } from './components/DataModal';
 import { Icon } from './components/Icon';
 import { VideoMoments } from './components/moments/VideoMoments';
+import { SET_PIECES, emptySetPieces, setPiecePlayers, setPieceTouched, type SetPieceKind } from './lib/setPieces';
 
 // Cambiar aquí por un adaptador en la nube (ver lib/cloudAdapter.example.ts)
 const storage: StorageAdapter = localStorageAdapter;
 const UI_KEY = 'modelo-de-juego:ui';
 const VIEW_KEY = 'modelo-de-juego:vista';
+type View = 'pizarras' | 'abp' | 'video';
 
 const BOARDS: { kind: BoardKind; title: string; subtitle: string; presets: string[] }[] = [
   {
@@ -59,8 +61,8 @@ export default function App() {
   const [{ own, rival }, setSel] = useState(loadUI);
   const [status, setStatus] = useState<{ s: 'idle' | 'saving' | 'saved' | 'error'; at?: Date }>({ s: 'idle' });
   const [modal, setModal] = useState<'export' | 'import' | null>(null);
-  const [view, setView] = useState<'pizarras' | 'video'>(() => {
-    try { return localStorage.getItem(VIEW_KEY) === 'video' ? 'video' : 'pizarras'; } catch { return 'pizarras'; }
+  const [view, setView] = useState<View>(() => {
+    try { const v = localStorage.getItem(VIEW_KEY); return v === 'video' || v === 'abp' ? v : 'pizarras'; } catch { return 'pizarras'; }
   });
   useEffect(() => { try { localStorage.setItem(VIEW_KEY, view); } catch { /* noop */ } }, [view]);
   const histories = useRef(new Map<string, History>());
@@ -117,8 +119,23 @@ export default function App() {
     [own],
   );
 
+  const updateSetPiece = useCallback(
+    (kind: SetPieceKind, next: BoardState) => {
+      dirty.current = true;
+      setData((d) => {
+        if (!d) return d;
+        const cur = d.abp?.[own] ?? emptySetPieces();
+        return { ...d, updatedAt: new Date().toISOString(), abp: { ...(d.abp ?? {}), [own]: { ...cur, [kind]: next } } };
+      });
+    },
+    [own],
+  );
+
   const history = (kind: BoardKind) => {
     const k = `${key}/${kind}`;
+    return historyFor(k);
+  };
+  const historyFor = (k: string) => {
     if (!histories.current.has(k)) histories.current.set(k, { past: [], future: [] });
     return histories.current.get(k)!;
   };
@@ -128,6 +145,7 @@ export default function App() {
   }
 
   const m = data.matchups[key];
+  const abp = data.abp?.[own];
   const savedCount = (o: OwnSystem) => RIVAL_SYSTEMS.filter((r) => data.matchups[matchupKey(o, r)].touched).length;
   const updated = new Date(m.updatedAt);
   const hhmm = (d: Date) => d.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
@@ -165,7 +183,7 @@ export default function App() {
       {/* vista dentro del sistema: pizarras de plan de partido o video-análisis */}
       <div className="mx-auto max-w-[1680px] px-4 pt-4 sm:px-6">
         <div className="inline-flex rounded-xl border border-steel bg-graphite/70 p-1" role="tablist" aria-label="Vista">
-          {([['pizarras', 'Plan de partido'], ['video', 'Video-análisis']] as const).map(([v, label]) => (
+          {([['pizarras', 'Plan de partido'], ['abp', 'ABP · Balón parado'], ['video', 'Video-análisis']] as const).map(([v, label]) => (
             <button key={v} role="tab" aria-selected={view === v} onClick={() => setView(v)}
               className={'h-10 rounded-lg px-4 text-sm font-medium transition ' +
                 (view === v ? 'bg-cyan-neon/10 text-cyan-neon shadow-neon' : 'text-zinc-400 hover:text-snow')}>
@@ -175,11 +193,56 @@ export default function App() {
         </div>
       </div>
 
+      {view === 'abp' && (
+        <main className="mx-auto max-w-[1680px] px-4 py-5 sm:px-6">
+          <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
+            <div>
+              <h2 className="font-display text-2xl font-semibold text-snow sm:text-3xl">
+                Acciones a balón parado <span className="font-mono text-cyan-neon">{own}</span>
+              </h2>
+              <p className="text-[13px] text-zinc-400">Fichas, flechas, zonas y notas para cada pelota parada. Atacamos hacia la derecha: las “a favor” se juegan sobre el arco rival y las “en contra” sobre el nuestro.</p>
+            </div>
+          </div>
+          <nav className="-mx-4 mb-4 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0" aria-label="Pelotas paradas">
+            {SET_PIECES.map((sp, i) => {
+              const has = !!abp && setPieceTouched(sp.kind, abp[sp.kind]);
+              return (
+                <button key={sp.kind}
+                  onClick={() => document.getElementById(`abp-${sp.kind}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+                  className="flex h-10 shrink-0 items-center gap-2 rounded-lg border border-steel bg-graphite/60 px-3 text-sm text-zinc-300 transition hover:border-cyan-neon/60 hover:text-snow">
+                  <span className={'font-mono font-semibold ' + (sp.kind.endsWith('favor') ? 'text-lime-neon' : 'text-magenta-neon')}>{i + 1}</span>
+                  {sp.title}
+                  {has && <span className="h-2 w-2 rounded-full bg-lime-neon shadow-[0_0_8px_#39FF14]" />}
+                </button>
+              );
+            })}
+          </nav>
+          <div className="grid gap-5 2xl:grid-cols-2">
+            {SET_PIECES.map((sp, i) => (
+              <div key={sp.kind} id={`abp-${sp.kind}`} className="min-w-0 scroll-mt-4 lg:scroll-mt-[150px]">
+                <TacticalBoard
+                  key={`abp/${own}/${sp.kind}`}
+                  kind={sp.kind}
+                  index={i + 1}
+                  title={sp.title}
+                  subtitle={sp.subtitle}
+                  value={(abp ?? emptySetPieces())[sp.kind]}
+                  base={setPiecePlayers(sp.kind)}
+                  history={historyFor(`abp/${own}/${sp.kind}`)}
+                  onChange={(next) => updateSetPiece(sp.kind, next)}
+                  notePresets={sp.presets}
+                />
+              </div>
+            ))}
+          </div>
+        </main>
+      )}
+
       <div className={'mx-auto max-w-[1680px] px-4 py-5 sm:px-6 ' + (view === 'video' ? '' : 'hidden')}>
         <VideoMoments own={own} library={data.video?.[own] ?? {}} onChange={updateVideo} />
       </div>
 
-      <div className={'mx-auto grid max-w-[1680px] gap-5 px-4 py-5 sm:px-6 lg:grid-cols-[220px_minmax(0,1fr)] ' + (view === 'video' ? 'hidden' : '')}>
+      <div className={'mx-auto grid max-w-[1680px] gap-5 px-4 py-5 sm:px-6 lg:grid-cols-[220px_minmax(0,1fr)] ' + (view === 'pizarras' ? '' : 'hidden')}>
         {/* selector de sistema rival */}
         <aside className="lg:sticky lg:top-[132px] lg:self-start">
           <h2 className="mb-2 font-display text-sm font-semibold text-zinc-400">Sistema rival</h2>

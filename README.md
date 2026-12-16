@@ -24,3 +24,20 @@ npm run dev
 
 ## Atajos
 Ctrl/⌘+Z deshacer · Ctrl/⌘+Shift+Z rehacer · Supr borrar trazo/texto seleccionado · Esc salir de pantalla completa.
+
+## Video-análisis (en cada sistema propio → pestaña "Video-análisis")
+Todo se procesa en el navegador: el video no se sube a ningún servidor.
+
+| Fase | Estado | Qué hace |
+|---|---|---|
+| 1. Video y calibración | ✅ | Reproductor (cuadro a cuadro, velocidades), calibración por homografía con puntos reglamentarios, lupa de precisión, calco de las líneas sobre el video, coordenadas en metros al pasar el mouse, medidas de cancha configurables. |
+| 2. Seguimiento de jugadores | pendiente | Marcar jugadores y seguirlos automáticamente. |
+| 3. Pizarra 2D y métricas | pendiente | Pizarra sincronizada, líneas, espacios entre líneas, sistema detectado, distancias en metros. |
+
+Archivos:
+- `src/lib/video/homography.ts` — cálculo de la homografía (DLT normalizado), inversa, error de reproyección.
+- `src/lib/video/landmarks.ts` — puntos de referencia y líneas de la cancha según sus medidas.
+- `src/lib/video/videoStore.ts` — guarda la calibración por sistema y por video (nombre + tamaño) en `localStorage`.
+- `src/components/video/VideoAnalysis.tsx` — pantalla de video-análisis.
+- `src/components/video/VideoStage.tsx` — reproductor + capa de calibración + lupa.
+- `src/components/video/CalibrationPitch.tsx` — cancha 2D para elegir los puntos de referencia.

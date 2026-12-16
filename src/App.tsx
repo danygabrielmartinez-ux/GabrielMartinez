@@ -6,10 +6,12 @@ import { freshData, localStorageAdapter, normalize, seedExample, type StorageAda
 import { TacticalBoard, type History } from './components/TacticalBoard';
 import { DataModal } from './components/DataModal';
 import { Icon } from './components/Icon';
+import { VideoAnalysis } from './components/video/VideoAnalysis';
 
 // Cambiar aquí por un adaptador en la nube (ver lib/cloudAdapter.example.ts)
 const storage: StorageAdapter = localStorageAdapter;
 const UI_KEY = 'modelo-de-juego:ui';
+const VIEW_KEY = 'modelo-de-juego:vista';
 
 const BOARDS: { kind: BoardKind; title: string; subtitle: string; presets: string[] }[] = [
   {
@@ -57,6 +59,10 @@ export default function App() {
   const [{ own, rival }, setSel] = useState(loadUI);
   const [status, setStatus] = useState<{ s: 'idle' | 'saving' | 'saved' | 'error'; at?: Date }>({ s: 'idle' });
   const [modal, setModal] = useState<'export' | 'import' | null>(null);
+  const [view, setView] = useState<'pizarras' | 'video'>(() => {
+    try { return localStorage.getItem(VIEW_KEY) === 'video' ? 'video' : 'pizarras'; } catch { return 'pizarras'; }
+  });
+  useEffect(() => { try { localStorage.setItem(VIEW_KEY, view); } catch { /* noop */ } }, [view]);
   const histories = useRef(new Map<string, History>());
   const dirty = useRef(false);
 
@@ -144,7 +150,24 @@ export default function App() {
         </nav>
       </header>
 
-      <div className="mx-auto grid max-w-[1680px] gap-5 px-4 py-5 sm:px-6 lg:grid-cols-[220px_minmax(0,1fr)]">
+      {/* vista dentro del sistema: pizarras de plan de partido o video-análisis */}
+      <div className="mx-auto max-w-[1680px] px-4 pt-4 sm:px-6">
+        <div className="inline-flex rounded-xl border border-steel bg-graphite/70 p-1" role="tablist" aria-label="Vista">
+          {([['pizarras', 'Plan de partido'], ['video', 'Video-análisis']] as const).map(([v, label]) => (
+            <button key={v} role="tab" aria-selected={view === v} onClick={() => setView(v)}
+              className={'h-10 rounded-lg px-4 text-sm font-medium transition ' +
+                (view === v ? 'bg-cyan-neon/10 text-cyan-neon shadow-neon' : 'text-zinc-400 hover:text-snow')}>
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className={'mx-auto max-w-[1680px] px-4 py-5 sm:px-6 ' + (view === 'video' ? '' : 'hidden')}>
+        <VideoAnalysis own={own} />
+      </div>
+
+      <div className={'mx-auto grid max-w-[1680px] gap-5 px-4 py-5 sm:px-6 lg:grid-cols-[220px_minmax(0,1fr)] ' + (view === 'video' ? 'hidden' : '')}>
         {/* selector de sistema rival */}
         <aside className="lg:sticky lg:top-[132px] lg:self-start">
           <h2 className="mb-2 font-display text-sm font-semibold text-zinc-400">Sistema rival</h2>
@@ -225,7 +248,7 @@ export default function App() {
         </main>
       </div>
 
-      <footer className="mx-auto max-w-[1680px] px-4 pb-8 pt-2 text-[13px] text-zinc-500 sm:px-6">
+      <footer className={'mx-auto max-w-[1680px] px-4 pb-8 pt-2 text-[13px] text-zinc-500 sm:px-6 ' + (view === 'video' ? 'hidden' : '')}>
         El equipo propio ataca hacia la derecha · Z1–Z4 primer cuarto (arco propio) → Z13–Z16 último cuarto · Se guarda en este navegador; usá Exportar como respaldo.
       </footer>
 

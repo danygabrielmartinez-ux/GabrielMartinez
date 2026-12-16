@@ -16,6 +16,7 @@ import { STEP, loadTracks, posAt, saveTracks, stepOf, trail, type TrackTeam, typ
 import { uid } from '../../lib/geometry';
 import { Icon } from '../Icon';
 
+const clamp = (n: number, a: number, b: number) => Math.min(b, Math.max(a, n));
 const BAD_M = 1.5;   // error por punto (m) a partir del cual se marca para revisar
 
 const PHASES = [
@@ -167,16 +168,17 @@ export function VideoAnalysis({ own }: { own: OwnSystem }) {
         stale = !!f;
       }
       const q = f && applyH(H, f);
-      return q ? [{ id: pl.id, num: pl.num, team: pl.team, x: q.x, y: q.y, stale }] : [];
+      // en la pizarra nadie sale de la cancha: se ajusta a las líneas (pequeños errores de medida o de seguimiento)
+      return q ? [{ id: pl.id, num: pl.num, team: pl.team, x: clamp(q.x, 0, calib.fieldL), y: clamp(q.y, 0, calib.fieldW), stale }] : [];
     });
-  }, [players, H]);
+  }, [players, H, calib.fieldL, calib.fieldW]);
 
   const visibleIds = new Set(players.filter((pl) => posAt(pl, time)).map((pl) => pl.id));
   const dots: PitchDot[] = H
     ? players.flatMap((pl) => {
         const f = posAt(pl, time);
         const q = f && applyH(H, f);
-        return q ? [{ id: pl.id, team: pl.team, num: pl.num, selected: pl.id === pSel, x: q.x, y: q.y }] : [];
+        return q ? [{ id: pl.id, team: pl.team, num: pl.num, selected: pl.id === pSel, x: clamp(q.x, 0, calib.fieldL), y: clamp(q.y, 0, calib.fieldW) }] : [];
       })
     : [];
 
@@ -264,8 +266,8 @@ export function VideoAnalysis({ own }: { own: OwnSystem }) {
   };
 
   // estado más reciente, para los eventos del video (play / timeupdate)
-  const live = useRef({ players, run, mode, trackDur, H, Hinv, auto: true });
-  live.current = { ...live.current, players, run, mode, trackDur, H, Hinv };
+  const live = useRef({ players, run, mode, trackDur, H, Hinv, auto: true, field: { L: calib.fieldL, W: calib.fieldW } });
+  live.current = { ...live.current, players, run, mode, trackDur, H, Hinv, field: { L: calib.fieldL, W: calib.fieldW } };
   const runningRef = useRef(false);
   const autoTried = useRef(-1);
   const [autoTrack, setAutoTrack] = useState(true);
@@ -289,7 +291,7 @@ export function VideoAnalysis({ own }: { own: OwnSystem }) {
     let res = { lost: 0, steps: 0 };
     try {
       res = await runTracking({
-        video: v, players: copy, fromT, toT, img2pitch: L.H, pitch2img: L.Hinv,
+        video: v, players: copy, fromT, toT, img2pitch: L.H, pitch2img: L.Hinv, field: L.field,
         shouldStop: () => stopRef.current,
         onProgress: (k, k0, k1) => {
           setRun({ k, k0, k1 });

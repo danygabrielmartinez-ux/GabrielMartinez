@@ -13,6 +13,7 @@ const WEAK = 0.25;           // similitud dudosa (p. ej. al pisar una línea bla
 const MAX_WEAK = 6;          // pasos seguidos dudosos/sin coincidencia antes de darlo por perdido (0,6 s)
 const REFRESH = 0.75;        // por encima, se actualiza su apariencia
 const MAX_SPEED = 9;         // m/s (sprint)
+const OUT_M = 3;             // metros fuera de las líneas a partir de los cuales la posición no es creíble
 
 const r4 = (n: number) => Math.round(n * 1e4) / 1e4;
 
@@ -42,6 +43,7 @@ export interface RunOptions {
   toT: number;
   img2pitch: Mat3;
   pitch2img: Mat3;
+  field?: { L: number; W: number };   // medidas de la cancha (m): fuera de ella el seguimiento se considera dudoso
   onProgress: (k: number, k0: number, k1: number, players: TrackedPlayer[]) => void;
   shouldStop: () => boolean;
 }
@@ -120,6 +122,12 @@ export async function runTracking(o: RunOptions): Promise<{ lost: number; steps:
       }
       const radius = L.s * MAX_SPEED * STEP + 3;
       const res = stepTrack(img, L.st, radius);
+      if (o.field) {
+        // si el punto de apoyo cae fuera de la cancha (tribuna, carteles), no es el jugador
+        const g = applyH(o.img2pitch, { x: res.cx / cw, y: (res.cy + L.h / 2) / ch });
+        const F = o.field;
+        if (!g || g.x < -OUT_M || g.x > F.L + OUT_M || g.y < -OUT_M || g.y > F.W + OUT_M) res.score = -1;
+      }
       L.score = res.score;
       if (res.score >= WEAK) {
         L.weak = res.score >= GOOD ? 0 : L.weak + 1;
@@ -137,7 +145,7 @@ export async function runTracking(o: RunOptions): Promise<{ lost: number; steps:
       }
       if (L.weak > MAX_WEAK) { markLost(L, kk - MAX_WEAK); lost++; continue; }
       if (res.score > REFRESH) refreshTemplate(img, L.st);
-      L.pl.samples[kk] = [r4(res.cx / cw), r4((res.cy + L.h / 2) / ch), 0];
+      L.pl.samples[kk] = [r4(L.st.cx / cw), r4((L.st.cy + L.h / 2) / ch), 0];
       next.push(L);
     }
     // dos jugadores del mismo equipo pegados: el de menor similitud probablemente se "cambió" de jugador

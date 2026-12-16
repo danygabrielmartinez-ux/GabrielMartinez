@@ -31,7 +31,7 @@ Todo se procesa en el navegador: el video no se sube a ningún servidor.
 | Fase | Estado | Qué hace |
 |---|---|---|
 | 1. Video y calibración | ✅ | Reproductor (cuadro a cuadro, velocidades), calibración por homografía con puntos reglamentarios, lupa de precisión, calco de las líneas sobre el video, coordenadas en metros al pasar el mouse, medidas de cancha configurables. |
-| 2. Seguimiento de jugadores | pendiente | Marcar jugadores y seguirlos automáticamente. |
+| 2. Seguimiento de jugadores | ✅ | Marcar jugadores (clic en los pies) de uno o ambos equipos y seguirlos automáticamente (10 posiciones/s) con corrección manual: arrastrar o reubicar y volver a seguir. |
 | 3. Pizarra 2D y métricas | pendiente | Pizarra sincronizada, líneas, espacios entre líneas, sistema detectado, distancias en metros. |
 
 Archivos:
@@ -40,4 +40,8 @@ Archivos:
 - `src/lib/video/videoStore.ts` — guarda la calibración por sistema y por video (nombre + tamaño) en `localStorage`.
 - `src/components/video/VideoAnalysis.tsx` — pantalla de video-análisis.
 - `src/components/video/VideoStage.tsx` — reproductor + capa de calibración + lupa.
-- `src/components/video/CalibrationPitch.tsx` — cancha 2D para elegir los puntos de referencia.
+- `src/components/video/CalibrationPitch.tsx` — cancha 2D para elegir los puntos de referencia (y ver a los jugadores).
+- `src/lib/video/tracker.ts` — seguimiento por plantilla (correlación normalizada en color) con predicción de velocidad.
+- `src/lib/video/runTracking.ts` — recorre el video cuadro a cuadro y sigue a todos los jugadores; tolera cruces de líneas blancas y marca como "perdido" ante cruces dudosos.
+- `src/lib/video/tracks.ts` — datos de los recorridos, interpolación y guardado en IndexedDB (por sistema y video).
+- `src/components/video/PlayersPanel.tsx` — panel de jugadores: marcar, seguir, corregir.

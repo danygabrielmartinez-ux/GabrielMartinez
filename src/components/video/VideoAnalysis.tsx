@@ -6,15 +6,20 @@ import {
   emptyCalibration, loadVideoStore, saveVideoStore, videoKey,
   type Calibration, type VideoMeta, type VideoStoreData,
 } from '../../lib/video/videoStore';
-import { VideoStage } from './VideoStage';
-import { CalibrationPitch } from './CalibrationPitch';
+import { VideoStage, type StageLayer } from './VideoStage';
+import { CalibrationPitch, type PitchDot } from './CalibrationPitch';
+import { PlayersPanel, type TrackRun } from './PlayersPanel';
+import { applyH } from '../../lib/video/homography';
+import { boxSize, pxPerMeter, runTracking } from '../../lib/video/runTracking';
+import { STEP, loadTracks, posAt, saveTracks, stepOf, trail, type TrackTeam, type TrackedPlayer } from '../../lib/video/tracks';
+import { uid } from '../../lib/geometry';
 import { Icon } from '../Icon';
 
 const BAD_M = 1.5;   // error por punto (m) a partir del cual se marca para revisar
 
 const PHASES = [
   { n: 1, label: 'Video y calibración', ready: true },
-  { n: 2, label: 'Seguimiento de jugadores', ready: false },
+  { n: 2, label: 'Seguimiento de jugadores', ready: true },
   { n: 3, label: 'Pizarra 2D y métricas', ready: false },
 ];
 
@@ -30,6 +35,43 @@ export function VideoAnalysis({ own }: { own: OwnSystem }) {
   const [dragOver, setDragOver] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+
+  // ── fase 2: jugadores ───────────────────────────────────────
+  const [mode, setMode] = useState<'calib' | 'players'>('calib');
+  const [players, setPlayers] = useState<TrackedPlayer[]>([]);
+  const [pSel, setPSel] = useState<string | null>(null);
+  const [placing, setPlacing] = useState<TrackTeam | null>(null);
+  const [run, setRun] = useState<TrackRun | null>(null);
+  const [trackDur, setTrackDur] = useState(10);
+  const [lastResult, setLastResult] = useState<string | null>(null);
+  const [time, setTime] = useState(0);
+  const videoEl = useRef<HTMLVideoElement | null>(null);
+  const stopRef = useRef(false);
+  const dragPid = useRef<string | null>(null);
+  const loadedKey = useRef<string | null>(null);
+  const tracksKey = file ? `${own}|${file.key}` : null;
+
+  useEffect(() => {
+    loadedKey.current = null;
+    setPlayers([]);
+    setPSel(null);
+    setPlacing(null);
+    setLastResult(null);
+    if (!tracksKey) return;
+    let alive = true;
+    loadTracks(tracksKey).then((ps) => {
+      if (!alive) return;
+      setPlayers(ps);
+      loadedKey.current = tracksKey;
+    });
+    return () => { alive = false; };
+  }, [tracksKey]);
+
+  useEffect(() => {
+    if (!tracksKey || loadedKey.current !== tracksKey || run) return;
+    const t = setTimeout(() => saveTracks(tracksKey, players), 500);
+    return () => clearTimeout(t);
+  }, [players, tracksKey, run]);
 
   // al abrir un video (o cambiar de sistema) se recupera su calibración guardada
   useEffect(() => {
@@ -97,6 +139,140 @@ export function VideoAnalysis({ own }: { own: OwnSystem }) {
     [placedIds.join(), errs.join()], // eslint-disable-line react-hooks/exhaustive-deps
   );
 
+  useEffect(() => { if (!H && mode === 'players') setMode('calib'); }, [H, mode]);
+
+  const r4 = (n: number) => Math.round(n * 1e4) / 1e4;
+  const boxNorm = (foot: Pt, size: number) => {
+    if (!H || !Hinv || !meta) return { w: 0.012, h: 0.03 };
+    const { w, h } = boxSize(pxPerMeter(foot, H, Hinv, meta.width, meta.height), size);
+    return { w: w / meta.width, h: h / meta.height };
+  };
+  const setSample = (id: string, k: number, p: Pt) =>
+    setPlayers((ps) => ps.map((pl) => (pl.id === id ? { ...pl, samples: { ...pl.samples, [k]: [r4(p.x), r4(p.y), 1] }, lostAt: undefined } : pl)));
+
+  const selMissing = players.find((x) => x.id === pSel && !posAt(x, time));
+  const visibleIds = new Set(players.filter((pl) => posAt(pl, time)).map((pl) => pl.id));
+  const dots: PitchDot[] = H
+    ? players.flatMap((pl) => {
+        const f = posAt(pl, time);
+        const q = f && applyH(H, f);
+        return q ? [{ id: pl.id, team: pl.team, num: pl.num, selected: pl.id === pSel, x: q.x, y: q.y }] : [];
+      })
+    : [];
+
+  const layer: StageLayer | null = mode !== 'players' ? null : {
+    version: players.length + ':' + pSel + ':' + placing + ':' + JSON.stringify(run) + ':' + players.reduce((a, pl) => a + Object.keys(pl.samples).length, 0),
+    loupe: !!placing || !!selMissing,
+    draw: (g, w, h, t) => {
+      for (const pl of players) {
+        const pos = posAt(pl, t);
+        if (!pos) continue;
+        const col = pl.team === 'own' ? '#00F0FF' : '#FF2A85';
+        const sel = pl.id === pSel;
+        const b = boxNorm(pos, pl.size);
+        const tr = trail(pl, t);
+        if (tr.length > 1) {
+          g.beginPath();
+          tr.forEach((q, i) => (i ? g.lineTo(q.x * w, q.y * h) : g.moveTo(q.x * w, q.y * h)));
+          g.strokeStyle = col;
+          g.globalAlpha = 0.45;
+          g.lineWidth = 2;
+          g.stroke();
+          g.globalAlpha = 1;
+        }
+        const bx = (pos.x - b.w / 2) * w, by = (pos.y - b.h) * h, bw = b.w * w, bh = b.h * h;
+        g.lineWidth = sel ? 2.5 : 1.5;
+        g.strokeStyle = sel ? '#FAFAFA' : col;
+        g.strokeRect(bx, by, bw, bh);
+        g.beginPath();
+        g.ellipse(pos.x * w, pos.y * h, Math.max(5, bw * 0.7), Math.max(2.5, bw * 0.28), 0, 0, Math.PI * 2);
+        g.strokeStyle = col;
+        g.lineWidth = 2;
+        g.stroke();
+        const label = String(pl.num);
+        g.font = '700 12px JetBrains Mono, monospace';
+        const tw = g.measureText(label).width;
+        g.fillStyle = pl.team === 'own' ? '#FAFAFA' : '#27272A';
+        g.fillRect(bx + bw / 2 - tw / 2 - 4, by - 17, tw + 8, 15);
+        g.strokeStyle = col;
+        g.lineWidth = 1;
+        g.strokeRect(bx + bw / 2 - tw / 2 - 4, by - 17, tw + 8, 15);
+        g.fillStyle = pl.team === 'own' ? '#09090B' : '#FAFAFA';
+        g.fillText(label, bx + bw / 2 - tw / 2, by - 5);
+      }
+    },
+    down: (p, t) => {
+      if (run) return false;
+      videoEl.current?.pause();
+      const k = stepOf(t);
+      if (placing) {
+        const used = new Set(players.filter((x) => x.team === placing).map((x) => x.num));
+        let num = 1;
+        while (used.has(num)) num++;
+        const pl: TrackedPlayer = { id: uid(), team: placing, num, size: 1, samples: { [k]: [r4(p.x), r4(p.y), 1] } };
+        setPlayers((ps) => [...ps, pl]);
+        setPSel(pl.id);
+        return false;
+      }
+      // jugador seleccionado sin posición en este momento (perdido o no marcado aquí): el clic lo reubica
+      const selPl = players.find((x) => x.id === pSel);
+      if (selPl && !posAt(selPl, t)) {
+        setSample(selPl.id, k, p);
+        dragPid.current = selPl.id;
+        return true;
+      }
+      let best: string | null = null, bd = Infinity;
+      for (const pl of players) {
+        const pos = posAt(pl, t);
+        if (!pos) continue;
+        const b = boxNorm(pos, pl.size);
+        const inBox = Math.abs(p.x - pos.x) < b.w * 0.8 && p.y < pos.y + b.h * 0.25 && p.y > pos.y - b.h * 1.1;
+        const d = Math.hypot(p.x - pos.x, (p.y - pos.y) * 0.6);
+        if ((inBox || d < 0.015) && d < bd) { bd = d; best = pl.id; }
+      }
+      setPSel(best);
+      dragPid.current = best;
+      return !!best;
+    },
+    move: (p, dragging) => {
+      if (dragging && dragPid.current) setSample(dragPid.current, stepOf(videoEl.current?.currentTime ?? time), p);
+    },
+    up: (p, t) => {
+      if (dragPid.current) setSample(dragPid.current, stepOf(t), p);
+      dragPid.current = null;
+    },
+  };
+
+  const startTracking = async () => {
+    const v = videoEl.current;
+    if (!v || !H || !Hinv || run) return;
+    const fromT = Math.round(v.currentTime / STEP) * STEP;
+    const toT = trackDur ? Math.min(v.duration, fromT + trackDur) : v.duration;
+    stopRef.current = false;
+    setPlacing(null);
+    setLastResult(null);
+    const copy = players.map((p) => ({ ...p, samples: { ...p.samples } }));
+    const snap = () => copy.map((p) => ({ ...p, samples: { ...p.samples } }));
+    setRun({ k: stepOf(fromT), k0: stepOf(fromT), k1: stepOf(toT) });
+    let last = 0;
+    const res = await runTracking({
+      video: v, players: copy, fromT, toT, img2pitch: H, pitch2img: Hinv,
+      shouldStop: () => stopRef.current,
+      onProgress: (k, k0, k1) => {
+        setRun({ k, k0, k1 });
+        if (k - last >= 3) { last = k; setPlayers(snap()); }
+      },
+    });
+    const final = snap();
+    setPlayers(final);
+    setRun(null);
+    if (tracksKey) saveTracks(tracksKey, final);
+    setLastResult(
+      `Listo: ${(res.steps * STEP).toFixed(1)} s analizados` +
+        (res.lost ? ` · ${res.lost} pérdida${res.lost > 1 ? 's' : ''} para revisar (en naranja en la lista)` : ' · sin pérdidas'),
+    );
+  };
+
   const quality = !H
     ? null
     : placedIds.length < 5
@@ -114,6 +290,16 @@ export function VideoAnalysis({ own }: { own: OwnSystem }) {
         ? <>Los puntos marcados están casi en línea. Agregá puntos en otra zona (por ejemplo, un vértice del área o una esquina).</>
         : <>Tocá un punto de referencia en la <b className="text-snow">cancha 2D</b> y después marcalo en el video ({placedIds.length}/4 mínimo).</>
       : <>Calibración lista: las líneas cian deben coincidir con las del video. Pasá el mouse por el video para ver las coordenadas en metros.</>;
+
+  const playersInstruction = run
+    ? <>Siguiendo a los jugadores cuadro a cuadro… podés <b className="text-snow">Detener</b> cuando quieras.</>
+    : placing
+      ? <>Hacé clic en los <b className={placing === 'own' ? 'text-cyan-neon' : 'text-magenta-neon'}>pies</b> de cada jugador {placing === 'own' ? 'propio' : 'rival'} (se numeran solos; después podés cambiar el número). Al final tocá <b className="text-snow">Terminar de marcar</b>.</>
+      : selMissing
+        ? <>Hacé clic en el video donde está ahora el <b className={selMissing.team === 'own' ? 'text-cyan-neon' : 'text-magenta-neon'}>#{selMissing.num}</b> para reubicarlo; después tocá <b className="text-snow">Seguir jugadores</b>.</>
+      : !players.length
+        ? <>Pausá en el inicio de la jugada y marcá a los jugadores con <b className="text-snow">+ Equipo propio</b> y <b className="text-snow">+ Rival</b>.</>
+        : <>Tocá <b className="text-snow">Seguir jugadores</b>. Si alguno se pierde o se cambia, pausá, arrastralo a su lugar y volvé a seguir desde ahí.</>;
 
   const onPoint = (id: string, p: Pt, final: boolean) => {
     const next = { ...calib, points: { ...calib.points, [id]: p } };
@@ -221,7 +407,18 @@ export function VideoAnalysis({ own }: { own: OwnSystem }) {
                 <Icon name="upload" className="h-3.5 w-3.5" />Cambiar video
               </button>
             </div>
-            <p className="rounded-lg border border-steel bg-void/60 px-3 py-2 text-sm text-zinc-300" role="status">{instruction}</p>
+            <div className="inline-flex self-start rounded-xl border border-steel bg-graphite/70 p-1" role="tablist" aria-label="Paso">
+              {([['calib', '1 · Calibración'], ['players', '2 · Jugadores']] as const).map(([m, label]) => (
+                <button key={m} role="tab" aria-selected={mode === m} disabled={(m === 'players' && !H) || !!run}
+                  onClick={() => { setMode(m); setSelectedId(null); setPlacing(null); }}
+                  title={m === 'players' && !H ? 'Primero calibrá la cancha' : undefined}
+                  className={'h-9 rounded-lg px-3 text-sm font-medium transition disabled:opacity-40 ' +
+                    (mode === m ? 'bg-cyan-neon/10 text-cyan-neon shadow-neon' : 'text-zinc-400 hover:text-snow')}>
+                  {label}
+                </button>
+              ))}
+            </div>
+            <p className="rounded-lg border border-steel bg-void/60 px-3 py-2 text-sm text-zinc-300" role="status">{mode === 'players' ? playersInstruction : instruction}</p>
             {error ? (
               <p className="rounded-lg border border-magenta-neon/60 p-4 text-sm text-magenta-neon">{error}</p>
             ) : (
@@ -242,12 +439,53 @@ export function VideoAnalysis({ own }: { own: OwnSystem }) {
                 onPoint={onPoint}
                 onSelect={(id) => setSelectedId(id)}
                 onProbe={setProbe}
+                layer={layer}
+                onVideo={(v) => { videoEl.current = v; }}
+                onTime={setTime}
                 onError={() => setError('Tu navegador no puede reproducir este video. Convertilo a MP4 (H.264) e intentá de nuevo.')}
               />
             )}
           </section>
 
-          {/* panel de calibración */}
+          {mode === 'players' ? (
+            <aside className="glass flex min-w-0 flex-col gap-3 rounded-2xl p-3 sm:p-4">
+              <div className="flex items-baseline justify-between gap-2">
+                <h3 className="font-display text-lg font-semibold text-snow">Jugadores</h3>
+                <span className="font-mono text-[13px] text-zinc-400">{visibleIds.size} en pantalla</span>
+              </div>
+              <CalibrationPitch
+                L={calib.fieldL} W={calib.fieldW} marks={[]} polylines={polylines} placed={new Set()} selectedId={null}
+                badIds={new Set()} probe={probe} onSelect={() => undefined}
+                dots={dots} onDot={(id) => setPSel((s) => (s === id ? null : id))}
+              />
+              <PlayersPanel
+                players={players}
+                time={time}
+                visibleIds={visibleIds}
+                selectedId={pSel}
+                placing={placing}
+                run={run}
+                duration={trackDur}
+                lastResult={lastResult}
+                onPlace={setPlacing}
+                onSelect={setPSel}
+                onDelete={(id) => { setPlayers((ps) => ps.filter((x) => x.id !== id)); setPSel(null); }}
+                onClearFrom={(id) => {
+                  const k = stepOf(time);
+                  setPlayers((ps) => ps.map((pl) => pl.id !== id ? pl : {
+                    ...pl, lostAt: undefined,
+                    samples: Object.fromEntries(Object.entries(pl.samples).filter(([kk]) => +kk <= k)),
+                  }));
+                }}
+                onNum={(id, n) => setPlayers((ps) => ps.map((pl) => (pl.id === id ? { ...pl, num: n } : pl)))}
+                onSize={(id, sz) => setPlayers((ps) => ps.map((pl) => (pl.id === id ? { ...pl, size: sz } : pl)))}
+                onDuration={setTrackDur}
+                onTrack={startTracking}
+                onStop={() => { stopRef.current = true; }}
+                onDeleteAll={() => { setPlayers([]); setPSel(null); }}
+              />
+            </aside>
+          ) : (
           <aside className="glass flex min-w-0 flex-col gap-3 rounded-2xl p-3 sm:p-4">
             <div className="flex items-baseline justify-between gap-2">
               <h3 className="font-display text-lg font-semibold text-snow">Calibración de cancha</h3>
@@ -311,6 +549,7 @@ export function VideoAnalysis({ own }: { own: OwnSystem }) {
               <Icon name="trash" />Borrar calibración
             </button>
           </aside>
+          )}
         </div>
       )}
     </div>

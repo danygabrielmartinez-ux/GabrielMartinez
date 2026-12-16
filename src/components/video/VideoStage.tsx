@@ -7,8 +7,22 @@ const CYAN = '#00F0FF', LIME = '#39FF14', MAGENTA = '#FF2A85';
 const FRAME = 1 / 25;           // paso de "cuadro a cuadro" (25 fps típico de cámaras)
 const LOUPE = 150, ZOOM = 4;     // lupa de precisión
 
+/** Capa adicional sobre el video (p. ej. jugadores): dibuja y recibe los toques/clics. */
+export interface StageLayer {
+  draw: (g: CanvasRenderingContext2D, w: number, h: number, t: number) => void;
+  /** devuelve true si empieza un arrastre */
+  down: (p: Pt, t: number) => boolean;
+  move: (p: Pt, dragging: boolean) => void;
+  up: (p: Pt, t: number) => void;
+  loupe: boolean;
+  version: unknown;   // cambia cuando hay que redibujar
+}
+
 interface Props {
   src: string;
+  layer?: StageLayer | null;
+  onVideo?: (v: HTMLVideoElement | null) => void;
+  onTime?: (t: number) => void;
   points: Record<string, Pt>;
   shortLabels: Record<string, string>;
   selectedId: string | null;
@@ -31,7 +45,8 @@ const fmt = (t: number) => {
 };
 
 export function VideoStage(props: Props) {
-  const { src, points, shortLabels, selectedId, badIds, img2pitch, pitch2img, polylines, showOverlay } = props;
+  const { src, points, shortLabels, selectedId, badIds, img2pitch, pitch2img, polylines, showOverlay, layer } = props;
+  const layerDrag = useRef(false);
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const loupeRef = useRef<HTMLCanvasElement>(null);
@@ -45,6 +60,12 @@ export function VideoStage(props: Props) {
   const [rate, setRate] = useState(1);
   const [cursor, setCursor] = useState<{ x: number; y: number; touch: boolean } | null>(null);
   const [probe, setProbe] = useState<Pt | null>(null);
+
+  useEffect(() => { props.onTime?.(time); }, [time]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    props.onVideo?.(videoRef.current);
+    return () => props.onVideo?.(null);
+  }, [src]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // tamaño del lienzo = tamaño exacto del video en pantalla
   useEffect(() => {
@@ -80,7 +101,8 @@ export function VideoStage(props: Props) {
     const toPx = (p: Pt) => ({ x: p.x * size.w, y: p.y * size.h });
 
     if (showOverlay && pitch2img) {
-      g.lineWidth = 2;
+      g.lineWidth = layer ? 1.2 : 2;
+      g.globalAlpha = layer ? 0.35 : 1;
       g.strokeStyle = CYAN;
       g.shadowColor = CYAN;
       g.shadowBlur = 6;
@@ -97,6 +119,12 @@ export function VideoStage(props: Props) {
         g.stroke();
       }
       g.shadowBlur = 0;
+      g.globalAlpha = 1;
+    }
+
+    if (layer) {
+      layer.draw(g, size.w, size.h, time);
+      return;
     }
 
     g.font = '600 12px Inter, system-ui, sans-serif';
@@ -123,7 +151,7 @@ export function VideoStage(props: Props) {
       g.fillStyle = col;
       g.fillText(t, lx, ly);
     }
-  }, [size, points, selectedId, badIds, pitch2img, polylines, showOverlay, shortLabels]);
+  }, [size, points, selectedId, badIds, pitch2img, polylines, showOverlay, shortLabels, layer, layer?.version, layer ? time : 0]);
 
   // lupa
   useEffect(() => {
@@ -168,6 +196,14 @@ export function VideoStage(props: Props) {
 
   const onDown = (e: React.PointerEvent) => {
     const s = local(e);
+    if (layer) {
+      layerDrag.current = layer.down(norm(s), videoRef.current?.currentTime ?? 0);
+      if (layerDrag.current) {
+        try { canvasRef.current?.setPointerCapture(e.pointerId); } catch { /* noop */ }
+        setCursor({ ...s, touch: e.pointerType !== 'mouse' });
+      }
+      return;
+    }
     const hit = nearest(s);
     if (hit) {
       dragId.current = hit;
@@ -182,6 +218,14 @@ export function VideoStage(props: Props) {
 
   const onMove = (e: React.PointerEvent) => {
     const s = local(e);
+    if (layer) {
+      layer.move(norm(s), layerDrag.current);
+      setCursor(layer.loupe || layerDrag.current ? { ...s, touch: e.pointerType !== 'mouse' } : null);
+      const q = img2pitch ? applyH(img2pitch, norm(s)) : null;
+      setProbe(q);
+      props.onProbe(q);
+      return;
+    }
     const id = dragId.current;
     if (id) props.onPoint(id, norm(s), false);
     const calibrating = !!selectedId || !!id;
@@ -192,6 +236,12 @@ export function VideoStage(props: Props) {
   };
 
   const onUp = (e: React.PointerEvent) => {
+    if (layer) {
+      if (layerDrag.current) layer.up(norm(local(e)), videoRef.current?.currentTime ?? 0);
+      layerDrag.current = false;
+      if (e.pointerType !== 'mouse' || !layer.loupe) setCursor(null);
+      return;
+    }
     const id = dragId.current;
     dragId.current = null;
     if (id) props.onPoint(id, norm(local(e)), true);
@@ -199,7 +249,7 @@ export function VideoStage(props: Props) {
   };
 
   const onLeave = () => {
-    if (dragId.current) return;
+    if (dragId.current || layerDrag.current) return;
     setCursor(null);
     setProbe(null);
     props.onProbe(null);
@@ -253,7 +303,7 @@ export function VideoStage(props: Props) {
         />
         <canvas
           ref={canvasRef}
-          className={'absolute inset-0 h-full w-full touch-none ' + (selectedId ? 'cursor-crosshair' : img2pitch ? 'cursor-crosshair' : 'cursor-default')}
+          className={'absolute inset-0 h-full w-full touch-none ' + (selectedId || layer ? 'cursor-crosshair' : img2pitch ? 'cursor-crosshair' : 'cursor-default')}
           onPointerDown={onDown}
           onPointerMove={onMove}
           onPointerUp={onUp}

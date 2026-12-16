@@ -19,6 +19,8 @@ const P: Record<string, string> = {
   copy: 'M8 8h12v12H8zM4 16V4h12',
   close: 'M6 6l12 12M18 6L6 18',
   check: 'M5 12l5 5 9-10',
+  pencil: 'M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4',
+  clock: 'M12 3a9 9 0 100 18 9 9 0 000-18zM12 7v5l3 2',
 };
 
 export function Icon({ name, className = 'h-4 w-4' }: { name: keyof typeof P | string; className?: string }) {

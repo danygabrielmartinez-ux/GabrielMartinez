@@ -25,25 +25,18 @@ npm run dev
 ## Atajos
 Ctrl/⌘+Z deshacer · Ctrl/⌘+Shift+Z rehacer · Supr borrar trazo/texto seleccionado · Esc salir de pantalla completa.
 
-## Video-análisis (en cada sistema propio → pestaña "Video-análisis")
-Todo se procesa en el navegador: el video no se sube a ningún servidor.
+## Video-análisis por momentos del juego (en cada sistema propio → pestaña "Video-análisis")
+El video se reproduce en el navegador: no se sube a ningún servidor.
 
-| Fase | Estado | Qué hace |
-|---|---|---|
-| 1. Video y calibración | ✅ | Reproductor (cuadro a cuadro, velocidades), calibración por homografía con puntos reglamentarios, lupa de precisión, calco de las líneas sobre el video, coordenadas en metros al pasar el mouse, medidas de cancha configurables. |
-| 2. Seguimiento de jugadores | ✅ | Marcar jugadores (clic en los pies) de uno o ambos equipos y seguirlos automáticamente (10 posiciones/s) con corrección manual: arrastrar o reubicar y volver a seguir. |
-| 3. Pizarra 2D y métricas | ✅ | Pizarra 2D sincronizada con el video: líneas del equipo, espacios entre líneas (con rivales infiltrados), sistema actual detectado, largo/ancho/altura del bloque y distancias en metros entre líneas y entre jugadores seleccionados. |
+1. Subí un video local (MP4, MOV, WEBM). Controles: play/pausa, ±5 s, cuadro a cuadro, barra de tiempo, velocidad (0,25× a 2×), pantalla completa.
+2. Cuatro cajas, cada una con su cancha 2D: **Inicio arco propio**, **Inicio arco rival**, **Fase ofensiva**, **Fase defensiva**.
+3. Tocá la cancha de una caja → se coloca un punto en esa coordenada y se abre un formulario con el minuto y segundo del video (tomado automáticamente, editable) y una nota táctica.
+4. Tocá un punto, una nota de la lista o una marca de la barra de tiempo → el video salta a esa acción (por defecto 3 s antes, configurable) y se reproduce mostrando la descripción.
+
+Los datos (fase, coordenadas X/Y en metros sobre 105 × 68, segundo del video, nota) se guardan en `AppData.video[sistema][video]` junto con el resto del modelo de juego (autoguardado en `localStorage`, incluidos en Exportar/Importar). El video se reconoce por nombre y tamaño del archivo: al volver a abrir el mismo archivo aparecen sus acciones.
 
 Archivos:
-- `src/lib/video/homography.ts` — cálculo de la homografía (DLT normalizado), inversa, error de reproyección.
-- `src/lib/video/landmarks.ts` — puntos de referencia y líneas de la cancha según sus medidas.
-- `src/lib/video/videoStore.ts` — guarda la calibración por sistema y por video (nombre + tamaño) en `localStorage`.
-- `src/components/video/VideoAnalysis.tsx` — pantalla de video-análisis.
-- `src/components/video/VideoStage.tsx` — reproductor + capa de calibración + lupa.
-- `src/components/video/CalibrationPitch.tsx` — cancha 2D para elegir los puntos de referencia (y ver a los jugadores).
-- `src/lib/video/tracker.ts` — seguimiento por plantilla (correlación normalizada en color) con predicción de velocidad.
-- `src/lib/video/runTracking.ts` — recorre el video cuadro a cuadro y sigue a todos los jugadores; tolera cruces de líneas blancas y marca como "perdido" ante cruces dudosos.
-- `src/lib/video/tracks.ts` — datos de los recorridos, interpolación y guardado en IndexedDB (por sistema y video).
-- `src/components/video/PlayersPanel.tsx` — panel de jugadores: marcar, seguir, corregir.
-- `src/lib/video/tactics.ts` — análisis táctico: arquero, líneas (agrupamiento natural de Jenks), sistema, bloque y jugadores entre líneas.
-- `src/components/video/LiveBoard.tsx` — pizarra 2D en vivo y tarjetas de métricas.
+- `src/lib/moments.ts` — las 4 fases (títulos y colores), formato y lectura de tiempos, validación de datos guardados.
+- `src/components/moments/VideoMoments.tsx` — pantalla: carga del video, videos ya analizados, salto a las jugadas.
+- `src/components/moments/MomentPlayer.tsx` — reproductor con controles y marcas de las acciones en la línea de tiempo.
+- `src/components/moments/PhaseBox.tsx` — caja de fase: cancha, formulario y lista de acciones.

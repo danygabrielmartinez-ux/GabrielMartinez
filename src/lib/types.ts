@@ -65,12 +65,40 @@ export interface MatchupState {
   updatedAt: string;     // ISO
 }
 
+// ── Video-análisis por momentos del juego ───────────────────
+
+export const MOMENT_PHASES = ['inicio_propio', 'inicio_rival', 'ofensiva', 'defensiva'] as const;
+export type MomentPhase = (typeof MOMENT_PHASES)[number];
+
+/** Una acción anotada: dónde pasó (en la cancha 105 × 68), cuándo (segundo del video) y qué pasó. */
+export interface VideoEvent extends Pt {
+  id: string;
+  phase: MomentPhase;
+  t: number;            // segundo del video (con décimas)
+  note: string;
+  createdAt: string;    // ISO
+}
+
+/** Las acciones anotadas sobre un video (se reconoce por nombre + tamaño del archivo). */
+export interface VideoSession {
+  key: string;          // `${nombre}|${tamaño}`
+  name: string;
+  size: number;
+  duration?: number;
+  events: VideoEvent[];
+  updatedAt: string;
+}
+
+/** Videos anotados de un sistema propio, por clave de video. */
+export type VideoLibrary = Record<string, VideoSession>;
+
 /** Documento completo de la app — una fila/documento en la nube. */
 export interface AppData {
   schema: 'modelo-de-juego';
   version: 1;
   updatedAt: string;
   matchups: Record<string, MatchupState>;   // clave: matchupKey(own, rival)
+  video?: Record<string, VideoLibrary>;      // video-análisis por sistema propio (clave: sistema)
 }
 
 export const matchupKey = (own: OwnSystem, rival: RivalSystem) => `${own}__vs__${rival}`;

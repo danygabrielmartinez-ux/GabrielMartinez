@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { AppData, BoardKind, BoardState, OwnSystem, RivalSystem } from './lib/types';
+import type { AppData, BoardKind, BoardState, OwnSystem, RivalSystem, VideoLibrary } from './lib/types';
 import { OWN_SYSTEMS, RIVAL_SYSTEMS, matchupKey } from './lib/types';
 import { basePlayers } from './lib/formations';
 import { freshData, localStorageAdapter, normalize, seedExample, type StorageAdapter } from './lib/storage';
 import { TacticalBoard, type History } from './components/TacticalBoard';
 import { DataModal } from './components/DataModal';
 import { Icon } from './components/Icon';
-import { VideoAnalysis } from './components/video/VideoAnalysis';
+import { VideoMoments } from './components/moments/VideoMoments';
 
 // Cambiar aquí por un adaptador en la nube (ver lib/cloudAdapter.example.ts)
 const storage: StorageAdapter = localStorageAdapter;
@@ -105,6 +105,18 @@ export default function App() {
     [key],
   );
 
+  const updateVideo = useCallback(
+    (fn: (lib: VideoLibrary) => VideoLibrary) => {
+      dirty.current = true;
+      setData((d) => {
+        if (!d) return d;
+        const lib = fn(d.video?.[own] ?? {});
+        return { ...d, updatedAt: new Date().toISOString(), video: { ...(d.video ?? {}), [own]: lib } };
+      });
+    },
+    [own],
+  );
+
   const history = (kind: BoardKind) => {
     const k = `${key}/${kind}`;
     if (!histories.current.has(k)) histories.current.set(k, { past: [], future: [] });
@@ -164,7 +176,7 @@ export default function App() {
       </div>
 
       <div className={'mx-auto max-w-[1680px] px-4 py-5 sm:px-6 ' + (view === 'video' ? '' : 'hidden')}>
-        <VideoAnalysis own={own} />
+        <VideoMoments own={own} library={data.video?.[own] ?? {}} onChange={updateVideo} />
       </div>
 
       <div className={'mx-auto grid max-w-[1680px] gap-5 px-4 py-5 sm:px-6 lg:grid-cols-[220px_minmax(0,1fr)] ' + (view === 'video' ? 'hidden' : '')}>

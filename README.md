@@ -29,7 +29,7 @@ Ctrl/⌘+Z deshacer · Ctrl/⌘+Shift+Z rehacer · Supr borrar trazo/texto selec
 El video se reproduce en el navegador: no se sube a ningún servidor.
 
 1. Subí un video local (MP4, MOV, WEBM). Controles: play/pausa, ±5 s, cuadro a cuadro, barra de tiempo, velocidad (0,25× a 2×), pantalla completa.
-2. Cuatro cajas, cada una con su cancha 2D: **Inicio arco propio**, **Inicio arco rival**, **Fase ofensiva**, **Fase defensiva**.
+2. Cuatro cajas, cada una con su cancha 2D: **Salidas desde arco propio**, **Presión a salida rival**, **Fase ofensiva**, **Fase defensiva**.
 3. Tocá la cancha de una caja → se coloca un punto en esa coordenada y se abre un formulario con el minuto y segundo del video (tomado automáticamente, editable) y una nota táctica.
 4. Tocá un punto, una nota de la lista o una marca de la barra de tiempo → el video salta a esa acción (por defecto 3 s antes, configurable) y se reproduce mostrando la descripción.
 

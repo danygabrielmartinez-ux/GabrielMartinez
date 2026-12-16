@@ -13,8 +13,8 @@ export interface PhaseInfo {
 }
 
 export const PHASES: PhaseInfo[] = [
-  { id: 'inicio_propio', title: 'Inicio arco propio', subtitle: 'Salida desde nuestro arco', color: '#00F0FF' },
-  { id: 'inicio_rival', title: 'Inicio arco rival', subtitle: 'Salida del rival y nuestra presión', color: '#FF2A85' },
+  { id: 'inicio_propio', title: 'Salidas desde arco propio', subtitle: 'Inicio y progresión desde nuestro arco', color: '#00F0FF' },
+  { id: 'inicio_rival', title: 'Presión a salida rival', subtitle: 'Saltos de presión y recuperación', color: '#FF2A85' },
   { id: 'ofensiva', title: 'Fase ofensiva', subtitle: 'Ataque y finalización', color: '#39FF14' },
   { id: 'defensiva', title: 'Fase defensiva', subtitle: 'Bloque, coberturas y recuperación', color: '#FFB020' },
 ];

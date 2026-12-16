@@ -199,7 +199,7 @@ export function VideoMoments({ own, library, onChange }: Props) {
             <h3 className="font-display text-lg font-semibold text-snow">Cómo funciona</h3>
             <ol className="flex list-decimal flex-col gap-2 pl-5 marker:font-mono marker:text-cyan-neon">
               <li>Reproducí el video y pausalo en la jugada que te interesa.</li>
-              <li>Tocá la cancha de la fase que corresponde (<span style={{ color: PHASES[0].color }}>Inicio arco propio</span>, <span style={{ color: PHASES[1].color }}>Inicio arco rival</span>, <span style={{ color: PHASES[2].color }}>Fase ofensiva</span> o <span style={{ color: PHASES[3].color }}>Fase defensiva</span>) en el lugar donde ocurrió.</li>
+              <li>Tocá la cancha de la fase que corresponde ({PHASES.map((p, i) => <span key={p.id}>{i ? (i === PHASES.length - 1 ? ' o ' : ', ') : ''}<span style={{ color: p.color }}>{p.title}</span></span>)}) en el lugar donde ocurrió.</li>
               <li>El minuto se toma solo; escribí la nota y guardá.</li>
               <li>Tocá cualquier punto o nota para volver a ver esa jugada.</li>
             </ol>

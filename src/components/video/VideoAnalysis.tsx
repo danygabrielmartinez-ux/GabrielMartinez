@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { OwnSystem, Pt } from '../../lib/types';
 import { invert3, reprojectionErrors, solveHomography, wellPosed } from '../../lib/video/homography';
 import { FIELD_PRESETS, landmarks, pitchPolylines } from '../../lib/video/landmarks';
@@ -9,6 +9,7 @@ import {
 import { VideoStage, type StageLayer } from './VideoStage';
 import { CalibrationPitch, type PitchDot } from './CalibrationPitch';
 import { PlayersPanel, type TrackRun } from './PlayersPanel';
+import { LiveBoard, type LivePos } from './LiveBoard';
 import { applyH } from '../../lib/video/homography';
 import { boxSize, pxPerMeter, runTracking } from '../../lib/video/runTracking';
 import { STEP, loadTracks, posAt, saveTracks, stepOf, trail, type TrackTeam, type TrackedPlayer } from '../../lib/video/tracks';
@@ -20,7 +21,7 @@ const BAD_M = 1.5;   // error por punto (m) a partir del cual se marca para revi
 const PHASES = [
   { n: 1, label: 'Video y calibración', ready: true },
   { n: 2, label: 'Seguimiento de jugadores', ready: true },
-  { n: 3, label: 'Pizarra 2D y métricas', ready: false },
+  { n: 3, label: 'Pizarra 2D y métricas', ready: true },
 ];
 
 export function VideoAnalysis({ own }: { own: OwnSystem }) {
@@ -37,7 +38,7 @@ export function VideoAnalysis({ own }: { own: OwnSystem }) {
   const inputRef = useRef<HTMLInputElement>(null);
 
   // ── fase 2: jugadores ───────────────────────────────────────
-  const [mode, setMode] = useState<'calib' | 'players'>('calib');
+  const [mode, setMode] = useState<'calib' | 'players' | 'board'>('calib');
   const [players, setPlayers] = useState<TrackedPlayer[]>([]);
   const [pSel, setPSel] = useState<string | null>(null);
   const [placing, setPlacing] = useState<TrackTeam | null>(null);
@@ -139,7 +140,7 @@ export function VideoAnalysis({ own }: { own: OwnSystem }) {
     [placedIds.join(), errs.join()], // eslint-disable-line react-hooks/exhaustive-deps
   );
 
-  useEffect(() => { if (!H && mode === 'players') setMode('calib'); }, [H, mode]);
+  useEffect(() => { if (!H && mode !== 'calib') setMode('calib'); }, [H, mode]);
 
   const r4 = (n: number) => Math.round(n * 1e4) / 1e4;
   const boxNorm = (foot: Pt, size: number) => {
@@ -151,6 +152,15 @@ export function VideoAnalysis({ own }: { own: OwnSystem }) {
     setPlayers((ps) => ps.map((pl) => (pl.id === id ? { ...pl, samples: { ...pl.samples, [k]: [r4(p.x), r4(p.y), 1] }, lostAt: undefined } : pl)));
 
   const selMissing = players.find((x) => x.id === pSel && !posAt(x, time));
+  const getPositions = useCallback((t: number): LivePos[] => {
+    if (!H) return [];
+    return players.flatMap((pl) => {
+      const f = posAt(pl, t);
+      const q = f && applyH(H, f);
+      return q ? [{ id: pl.id, num: pl.num, team: pl.team, x: q.x, y: q.y }] : [];
+    });
+  }, [players, H]);
+
   const visibleIds = new Set(players.filter((pl) => posAt(pl, time)).map((pl) => pl.id));
   const dots: PitchDot[] = H
     ? players.flatMap((pl) => {
@@ -160,7 +170,7 @@ export function VideoAnalysis({ own }: { own: OwnSystem }) {
       })
     : [];
 
-  const layer: StageLayer | null = mode !== 'players' ? null : {
+  const layer: StageLayer | null = mode === 'calib' ? null : {
     version: players.length + ':' + pSel + ':' + placing + ':' + JSON.stringify(run) + ':' + players.reduce((a, pl) => a + Object.keys(pl.samples).length, 0),
     loupe: !!placing || !!selMissing,
     draw: (g, w, h, t) => {
@@ -301,6 +311,10 @@ export function VideoAnalysis({ own }: { own: OwnSystem }) {
         ? <>Pausá en el inicio de la jugada y marcá a los jugadores con <b className="text-snow">+ Equipo propio</b> y <b className="text-snow">+ Rival</b>.</>
         : <>Tocá <b className="text-snow">Seguir jugadores</b>. Si alguno se pierde o se cambia, pausá, arrastralo a su lugar y volvé a seguir desde ahí.</>;
 
+  const boardInstruction = !players.length
+    ? <>Primero marcá y seguí jugadores en el paso <b className="text-snow">2 · Jugadores</b>.</>
+    : <>Reproducí el video: la pizarra replica las posiciones reales y recalcula líneas, sistema y distancias en cada momento.</>;
+
   const onPoint = (id: string, p: Pt, final: boolean) => {
     const next = { ...calib, points: { ...calib.points, [id]: p } };
     updateCalib(next, final);
@@ -393,7 +407,7 @@ export function VideoAnalysis({ own }: { own: OwnSystem }) {
           </div>
         </div>
       ) : (
-        <div className="grid gap-4 xl:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]">
+        <div className={'grid gap-4 ' + (mode === 'board' ? 'xl:grid-cols-2' : 'xl:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]')}>
           {/* reproductor */}
           <section className="glass flex min-w-0 flex-col gap-3 rounded-2xl p-3 sm:p-4">
             <div className="flex flex-wrap items-center gap-2">
@@ -408,17 +422,17 @@ export function VideoAnalysis({ own }: { own: OwnSystem }) {
               </button>
             </div>
             <div className="inline-flex self-start rounded-xl border border-steel bg-graphite/70 p-1" role="tablist" aria-label="Paso">
-              {([['calib', '1 · Calibración'], ['players', '2 · Jugadores']] as const).map(([m, label]) => (
-                <button key={m} role="tab" aria-selected={mode === m} disabled={(m === 'players' && !H) || !!run}
+              {([['calib', '1 · Calibración'], ['players', '2 · Jugadores'], ['board', '3 · Pizarra y métricas']] as const).map(([m, label]) => (
+                <button key={m} role="tab" aria-selected={mode === m} disabled={(m !== 'calib' && !H) || !!run}
                   onClick={() => { setMode(m); setSelectedId(null); setPlacing(null); }}
-                  title={m === 'players' && !H ? 'Primero calibrá la cancha' : undefined}
+                  title={m !== 'calib' && !H ? 'Primero calibrá la cancha' : undefined}
                   className={'h-9 rounded-lg px-3 text-sm font-medium transition disabled:opacity-40 ' +
                     (mode === m ? 'bg-cyan-neon/10 text-cyan-neon shadow-neon' : 'text-zinc-400 hover:text-snow')}>
                   {label}
                 </button>
               ))}
             </div>
-            <p className="rounded-lg border border-steel bg-void/60 px-3 py-2 text-sm text-zinc-300" role="status">{mode === 'players' ? playersInstruction : instruction}</p>
+            <p className="rounded-lg border border-steel bg-void/60 px-3 py-2 text-sm text-zinc-300" role="status">{mode === 'players' ? playersInstruction : mode === 'board' ? boardInstruction : instruction}</p>
             {error ? (
               <p className="rounded-lg border border-magenta-neon/60 p-4 text-sm text-magenta-neon">{error}</p>
             ) : (
@@ -447,7 +461,12 @@ export function VideoAnalysis({ own }: { own: OwnSystem }) {
             )}
           </section>
 
-          {mode === 'players' ? (
+          {mode === 'board' ? (
+            <aside className="glass flex min-w-0 flex-col gap-3 rounded-2xl p-3 sm:p-4">
+              <h3 className="font-display text-lg font-semibold text-snow">Pizarra 2D en vivo</h3>
+              <LiveBoard L={calib.fieldL} W={calib.fieldW} polylines={polylines} time={time} getPositions={getPositions} />
+            </aside>
+          ) : mode === 'players' ? (
             <aside className="glass flex min-w-0 flex-col gap-3 rounded-2xl p-3 sm:p-4">
               <div className="flex items-baseline justify-between gap-2">
                 <h3 className="font-display text-lg font-semibold text-snow">Jugadores</h3>

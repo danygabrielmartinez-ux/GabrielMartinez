@@ -32,7 +32,7 @@ Todo se procesa en el navegador: el video no se sube a ningún servidor.
 |---|---|---|
 | 1. Video y calibración | ✅ | Reproductor (cuadro a cuadro, velocidades), calibración por homografía con puntos reglamentarios, lupa de precisión, calco de las líneas sobre el video, coordenadas en metros al pasar el mouse, medidas de cancha configurables. |
 | 2. Seguimiento de jugadores | ✅ | Marcar jugadores (clic en los pies) de uno o ambos equipos y seguirlos automáticamente (10 posiciones/s) con corrección manual: arrastrar o reubicar y volver a seguir. |
-| 3. Pizarra 2D y métricas | pendiente | Pizarra sincronizada, líneas, espacios entre líneas, sistema detectado, distancias en metros. |
+| 3. Pizarra 2D y métricas | ✅ | Pizarra 2D sincronizada con el video: líneas del equipo, espacios entre líneas (con rivales infiltrados), sistema actual detectado, largo/ancho/altura del bloque y distancias en metros entre líneas y entre jugadores seleccionados. |
 
 Archivos:
 - `src/lib/video/homography.ts` — cálculo de la homografía (DLT normalizado), inversa, error de reproyección.
@@ -45,3 +45,5 @@ Archivos:
 - `src/lib/video/runTracking.ts` — recorre el video cuadro a cuadro y sigue a todos los jugadores; tolera cruces de líneas blancas y marca como "perdido" ante cruces dudosos.
 - `src/lib/video/tracks.ts` — datos de los recorridos, interpolación y guardado en IndexedDB (por sistema y video).
 - `src/components/video/PlayersPanel.tsx` — panel de jugadores: marcar, seguir, corregir.
+- `src/lib/video/tactics.ts` — análisis táctico: arquero, líneas (agrupamiento natural de Jenks), sistema, bloque y jugadores entre líneas.
+- `src/components/video/LiveBoard.tsx` — pizarra 2D en vivo y tarjetas de métricas.

@@ -173,7 +173,7 @@ export default function App() {
               className={'tab relative flex h-12 shrink-0 items-center gap-2 px-4 text-[15px] font-medium transition ' +
                 (o === own ? 'text-snow' : 'text-zinc-400 hover:text-snow')}>
               <span className="hidden sm:inline">Sistema Propio:</span> <span className={'font-mono font-semibold ' + (o === own ? 'text-cyan-neon' : '')}>{o}</span>
-              <span className="rounded-full border border-steel px-2 py-0.5 font-mono text-[12px] text-zinc-400">{savedCount(o)}/9</span>
+              <span className="rounded-full border border-steel px-2 py-0.5 font-mono text-[12px] text-zinc-400">{savedCount(o)}/{RIVAL_SYSTEMS.length}</span>
               {o === own && <span className="absolute inset-x-2 bottom-0 h-[2px] rounded-full bg-cyan-neon shadow-[0_0_12px_#00F0FF]" />}
             </button>
           ))}

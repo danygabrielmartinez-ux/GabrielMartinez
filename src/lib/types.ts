@@ -7,7 +7,7 @@ export type OwnSystem = (typeof OWN_SYSTEMS)[number];
 
 export const RIVAL_SYSTEMS = [
   '4-4-2', '4-3-3', '4-2-3-1', '4-3-1-2', '4-2-2-2',
-  '5-3-2', '5-4-1', '5-2-1-2', '5-2-2-1',
+  '5-3-2', '5-4-1', '5-2-1-2', '5-2-2-1', '5-1-3-1',
 ] as const;
 export type RivalSystem = (typeof RIVAL_SYSTEMS)[number];
 

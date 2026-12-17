@@ -52,7 +52,7 @@ export function freshData(): AppData {
   return { schema: 'modelo-de-juego', version: 1, updatedAt: new Date().toISOString(), matchups };
 }
 
-/** Garantiza que existan los 18 enfrentamientos y que cada pizarra tenga todos sus campos. */
+/** Garantiza que existan todos los enfrentamientos y que cada pizarra tenga todos sus campos. */
 export function normalize(input: unknown): AppData {
   const base = freshData();
   const d = input as Partial<AppData> | null;

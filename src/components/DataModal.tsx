@@ -16,7 +16,7 @@ export function DataModal({ mode, data, onClose, onImport }: {
 
   const download = async () => {
     const d = new Date();
-    const filename = `modelo-de-juego_${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.json`;
+    const filename = `staff-room_${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.json`;
     try {
       // Dentro del visor de artefactos de Claude: capacidad "downloads"
       const host = (window as unknown as { claude?: { use: (n: string) => Promise<any> } }).claude;
@@ -60,7 +60,7 @@ export function DataModal({ mode, data, onClose, onImport }: {
       onImport(normalize(parsed));
       onClose();
     } catch {
-      setMsg({ ok: false, t: 'El archivo no es un respaldo válido de Modelo de Juego.' });
+      setMsg({ ok: false, t: 'El archivo no es un respaldo válido de Staff Room.' });
     }
   };
 

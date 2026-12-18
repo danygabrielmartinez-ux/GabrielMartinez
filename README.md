@@ -1,4 +1,4 @@
-# Modelo de Juego - DT Gabriel Martínez
+# Staff Room - CT Gabriel Martínez
 
 Pizarra táctica para planificar planes de partido: 5 sistemas propios (4-3-3, 4-4-2, 4-3-1-2, 4-2-3-1, 4-2-2-2) × 10 sistemas rivales (4-4-2, 4-3-3, 4-2-3-1, 4-3-1-2, 4-2-2-2, 3-5-2, 3-4-3, 3-4-1-2, 3-4-2-1, 3-3-1-3) = 50 enfrentamientos, cada uno con cuatro pizarras (**Salida desde el arco propio**, **Presión a la salida rival**, **Fase defensiva** y **Fase ofensiva**) y notas.
 

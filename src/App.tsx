@@ -141,7 +141,7 @@ export default function App() {
   };
 
   if (!data) {
-    return <div className="grid min-h-full place-items-center font-display text-zinc-400">Cargando modelo de juego…</div>;
+    return <div className="grid min-h-full place-items-center font-display text-zinc-400">Cargando Staff Room…</div>;
   }
 
   const m = data.matchups[key];
@@ -157,7 +157,7 @@ export default function App() {
         <div className="mx-auto flex max-w-[1680px] flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 sm:px-6">
           <Logo />
           <h1 className="font-display text-xl font-bold leading-tight tracking-tight text-snow sm:text-2xl">
-            Modelo de Juego <span className="text-zinc-500">-</span> DT Gabriel Martínez
+            Staff Room <span className="text-zinc-500">-</span> CT Gabriel Martínez
           </h1>
           <div className="ml-auto flex flex-wrap items-center gap-2">
             <SaveBadge status={status} hhmm={hhmm} />

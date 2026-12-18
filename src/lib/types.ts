@@ -69,7 +69,7 @@ import type { SetPieceBoards } from './setPieces';
 
 // ── Video-análisis por momentos del juego ───────────────────
 
-export const MOMENT_PHASES = ['inicio_propio', 'inicio_rival', 'ofensiva', 'defensiva'] as const;
+export const MOMENT_PHASES = ['inicio_propio', 'inicio_rival', 'ofensiva', 'defensiva', 'abp'] as const;
 export type MomentPhase = (typeof MOMENT_PHASES)[number];
 
 /** Una acción anotada: dónde pasó (en la cancha 105 × 68), cuándo (segundo del video) y qué pasó. */

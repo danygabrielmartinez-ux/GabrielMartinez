@@ -36,14 +36,14 @@ Se guardan en `AppData.abp[sistema]` (autoguardado e incluidas en Exportar/Impor
 El video se reproduce en el navegador: no se sube a ningún servidor.
 
 1. Subí un video local (MP4, MOV, WEBM). Controles: play/pausa, ±5 s, cuadro a cuadro, barra de tiempo, velocidad (0,25× a 2×), pantalla completa.
-2. Cuatro cajas, cada una con su cancha 2D: **Salidas desde arco propio**, **Presión a salida rival**, **Fase ofensiva**, **Fase defensiva**.
+2. Cinco cajas, cada una con su cancha 2D: **Salidas desde arco propio**, **Presión a salida rival**, **Fase ofensiva**, **Fase defensiva** y **Acciones a balón parado (ABP)**.
 3. Tocá la cancha de una caja → se coloca un punto en esa coordenada y se abre un formulario con el minuto y segundo del video (tomado automáticamente, editable) y una nota táctica.
 4. Tocá un punto, una nota de la lista o una marca de la barra de tiempo → el video salta a esa acción (por defecto 3 s antes, configurable) y se reproduce mostrando la descripción.
 
 Los datos (fase, coordenadas X/Y en metros sobre 105 × 68, segundo del video, nota) se guardan en `AppData.video[sistema][video]` junto con el resto del modelo de juego (autoguardado en `localStorage`, incluidos en Exportar/Importar). El video se reconoce por nombre y tamaño del archivo: al volver a abrir el mismo archivo aparecen sus acciones.
 
 Archivos:
-- `src/lib/moments.ts` — las 4 fases (títulos y colores), formato y lectura de tiempos, validación de datos guardados.
+- `src/lib/moments.ts` — las 5 fases (títulos y colores), formato y lectura de tiempos, validación de datos guardados.
 - `src/components/moments/VideoMoments.tsx` — pantalla: carga del video, videos ya analizados, salto a las jugadas.
 - `src/components/moments/MomentPlayer.tsx` — reproductor con controles y marcas de las acciones en la línea de tiempo.
 - `src/components/moments/PhaseBox.tsx` — caja de fase: cancha, formulario y lista de acciones.

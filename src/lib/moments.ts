@@ -1,5 +1,5 @@
 /**
- * Video-análisis por momentos del juego: configuración de las 4 fases,
+ * Video-análisis por momentos del juego: configuración de las fases (cajas),
  * formato de tiempos y validación de los datos guardados.
  */
 import { FIELD_H, FIELD_W } from './formations';
@@ -17,6 +17,7 @@ export const PHASES: PhaseInfo[] = [
   { id: 'inicio_rival', title: 'Presión a salida rival', subtitle: 'Saltos de presión y recuperación', color: '#FF2A85' },
   { id: 'ofensiva', title: 'Fase ofensiva', subtitle: 'Ataque y finalización', color: '#39FF14' },
   { id: 'defensiva', title: 'Fase defensiva', subtitle: 'Bloque, coberturas y recuperación', color: '#FFB020' },
+  { id: 'abp', title: 'Acciones a balón parado (ABP)', subtitle: 'Córners, tiros libres y saques de banda', color: '#B57BFF' },
 ];
 
 export const PHASE_BY_ID = Object.fromEntries(PHASES.map((p) => [p.id, p])) as Record<MomentPhase, PhaseInfo>;

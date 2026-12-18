@@ -184,7 +184,7 @@ export function VideoMoments({ own, library, onChange }: Props) {
             <svg viewBox="0 0 120 80" className="w-44 max-w-full" aria-hidden>
               <rect x="4" y="8" width="112" height="64" rx="6" fill="#141418" stroke="#27272A" />
               <path d="M50 26v28l24-14z" fill="none" stroke="#00F0FF" strokeWidth="2" strokeLinejoin="round" />
-              {PHASES.map((p, i) => <circle key={p.id} cx={22 + i * 25} cy={64} r="3" fill={p.color} />)}
+              {PHASES.map((p, i) => <circle key={p.id} cx={20 + i * 20} cy={64} r="3" fill={p.color} />)}
             </svg>
             <div>
               <p className="font-display text-xl font-semibold text-snow">Subí el video del partido</p>
@@ -269,7 +269,7 @@ export function VideoMoments({ own, library, onChange }: Props) {
             )}
           </section>
 
-          {/* 4 cajas de fases */}
+          {/* cajas de fases */}
           <div className="grid min-w-0 gap-4 md:grid-cols-2 xl:grid-cols-1">
             {PHASES.map((p, i) => (
               <PhaseBox

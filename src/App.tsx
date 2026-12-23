@@ -191,7 +191,7 @@ export default function App() {
       {/* vista dentro del sistema: pizarras de fases de juego o video-análisis */}
       <div className="mx-auto max-w-[1680px] px-4 pt-4 sm:px-6">
         <div className="inline-flex max-w-full overflow-x-auto rounded-xl border border-steel bg-graphite/70 p-1" role="tablist" aria-label="Vista">
-          {([['pizarras', 'Fases de juego'], ['abp', 'ABP · Balón parado'], ['video', 'Video-análisis'], ['ejercicios', 'Ejercicios']] as const).map(([v, label]) => (
+          {([['pizarras', 'Fases de juego'], ['abp', 'ABP · Balón parado'], ['video', 'Análisis de video'], ['ejercicios', 'Ejercicios']] as const).map(([v, label]) => (
             <button key={v} role="tab" aria-selected={view === v} onClick={() => setView(v)}
               className={'h-10 shrink-0 whitespace-nowrap rounded-lg px-4 text-sm font-medium transition ' +
                 (view === v ? 'bg-cyan-neon/10 text-cyan-neon shadow-neon' : 'text-zinc-400 hover:text-snow')}>

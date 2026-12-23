@@ -155,7 +155,7 @@ export function VideoMoments({ own, library, onChange }: Props) {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 className="font-display text-2xl font-semibold text-snow sm:text-3xl">
-            Video-análisis por momentos <span className="font-mono text-cyan-neon">{own}</span>
+            Análisis de video <span className="font-mono text-cyan-neon">{own}</span>
           </h2>
           <p className="text-[13px] text-zinc-400">El video se reproduce en tu navegador y no se sube a ningún servidor. Las acciones se guardan solas en este sistema.</p>
         </div>

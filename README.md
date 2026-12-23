@@ -32,7 +32,7 @@ Biblioteca única de tareas de entrenamiento. Se construye por módulos:
 |---|---|---|
 | 1. Modelo de datos, biblioteca y formulario | ✅ | Crear, guardar, editar, duplicar, eliminar, favoritos; buscador y filtros (MD, fase, jugadores, etiquetas); formulario con MD, RPE, volumen, fase, nivel, jugadores (detecta impares y sugiere comodines), espacio con m²/jugador en vivo, material y sistema de referencia. |
 | 2. Motor de generación y alertas de carga | ✅ | Botón Generar: estructura (series × trabajo / pausa, rotación), reglas de provocación (numéricas, espaciales con zonas Z1–Z16, temporales y de toques) y consignas (qué observar, cuándo intervenir, frases), según MD, fase, nivel y sistema. Todo editable. Panel Control de carga con alertas y arreglos en un clic. |
-| 3. Pizarra a medida | pendiente | |
+| 3. Pizarra a medida | ✅ | Cancha a escala real (largo × ancho editables) con m²/jugador en vivo; fichas ubicadas automáticamente según sistema, equipos, comodines (según la fase) y arqueros, con colores de pecheras; equipos que esperan afuera; arrastrar fichas; flechas de pase, conducción, desmarque y cobertura; zonas Z1–Z16 (resalta las de las reglas) y pintado de zonas; deshacer. Se adapta sola al cambiar la configuración. |
 | 4. Variantes en un clic | pendiente | |
 | 5. Constructor de sesión | pendiente | |
 | 6. Modo Campo + cronómetro | pendiente | |
@@ -48,6 +48,8 @@ Archivos:
 - `src/lib/ejercicios/metodologia.ts` — **criterios por día (MD): m²/jugador, RPE, volumen, series, trabajo y pausa. Se ajustan acá.**
 - `src/lib/ejercicios/motor.ts` — arma estructura, reglas y consignas.
 - `src/lib/ejercicios/alertas.ts` — alertas de carga y arreglos sugeridos.
+- `src/lib/ejercicios/pizarra.ts` — ubicación automática y sincronización de fichas (coordenadas normalizadas 0–1).
+- `src/components/ejercicios/PizarraTarea.tsx` — pizarra interactiva.
 - `src/components/ejercicios/PanelAlertas.tsx` y `TareaGenerada.tsx` — pantalla de alertas y de la tarea.
 - `src/components/ejercicios/Ejercicios.tsx` — contenedor (biblioteca ↔ editor).
 - `src/components/ejercicios/Biblioteca.tsx` — buscador, filtros y tarjetas.

@@ -98,7 +98,7 @@ export function Biblioteca({ ejercicios, onNuevo, onAbrir, onDuplicar, onElimina
             return (
               <li key={e.id} className="glass flex min-w-0 flex-col gap-2 rounded-2xl p-3">
                 <button onClick={() => onAbrir(e.id)} className="flex flex-col gap-2 text-left" aria-label={`Abrir ${tituloDe(e)}`}>
-                  <MiniCancha c={e.config} className="aspect-[16/9] w-full" />
+                  <MiniCancha c={e.config} pizarra={e.pizarra} className="aspect-[16/9] w-full" />
                   <div className="flex items-start gap-2">
                     <h3 className={'min-w-0 flex-1 font-display text-base font-semibold leading-snug ' + (e.titulo.trim() ? 'text-snow' : 'italic text-zinc-400')}>{tituloDe(e)}</h3>
                   </div>

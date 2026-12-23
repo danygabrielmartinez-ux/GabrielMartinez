@@ -1,6 +1,7 @@
 /**
  * Biblioteca de ejercicios: crear, duplicar, buscar, filtrar y validar lo guardado.
  */
+import { sanitizePizarra } from './pizarra';
 import { uid } from '../geometry';
 import { ESPACIO_INFO } from './catalogos';
 import {
@@ -205,6 +206,7 @@ export function sanitizeBiblioteca(input: unknown): BibliotecaEjercicios | undef
         basadoEn: typeof e.basadoEn === 'string' ? e.basadoEn : null,
         config: sanitizeConfig(e.config),
         estructura: sanitizeEstructura(e.estructura),
+        pizarra: sanitizePizarra(e.pizarra),
         reglas: (Array.isArray(e.reglas) ? e.reglas : [])
           .filter((r) => r && typeof r.texto === 'string' && ['numerica', 'espacial', 'temporal', 'toques'].includes(r.tipo))
           .map((r) => ({ ...r, id: str(r.id, 'r_' + Math.random().toString(36).slice(2, 9)) })),

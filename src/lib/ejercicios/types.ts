@@ -75,18 +75,25 @@ export interface Consignas {
   frases: string[];               // frases cortas para gritar en campo
 }
 
-export type GrupoFicha = Pechera | 'comodin' | 'arquero';
+export type GrupoFicha = 'equipo' | 'comodin' | 'arquero';
 
+/**
+ * Ficha de la pizarra. Coordenadas NORMALIZADAS: x = 0 → 1 a lo largo (nuestro arco a la
+ * izquierda, atacamos a la derecha), y = 0 → 1 a lo ancho. Así, si cambiás las medidas del
+ * espacio, las fichas mantienen su ubicación relativa. Valores fuera de 0–1 = afuera del campo.
+ * El color sale de la configuración (pecheras), no se guarda en la ficha.
+ */
 export interface Ficha extends Pt {
   id: string;
   grupo: GrupoFicha;
+  equipo: number;                 // índice del equipo (0, 1, 2…); 0 para comodines y arqueros
   num: number;
   rol?: string;
 }
 
 export interface PizarraEjercicio {
   fichas: Ficha[];
-  flechas: Stroke[];
+  flechas: Stroke[];              // también normalizadas (0–1)
   zonas: Record<string, ZoneColor>;
 }
 

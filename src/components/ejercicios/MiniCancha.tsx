@@ -1,11 +1,12 @@
-import type { ConfigEjercicio } from '../../lib/ejercicios/types';
+import type { ConfigEjercicio, PizarraEjercicio } from '../../lib/ejercicios/types';
+import { colorFicha, sincronizar } from '../../lib/ejercicios/pizarra';
 import { MD_INFO } from '../../lib/ejercicios/catalogos';
 
 /**
  * Vista previa chica del espacio de la tarea, a escala real (largo × ancho).
- * Cuando exista la pizarra (Módulo 3) se dibujarán también las fichas.
+ * Si se pasa la pizarra, dibuja también las fichas.
  */
-export function MiniCancha({ c, className = '' }: { c: ConfigEjercicio; className?: string }) {
+export function MiniCancha({ c, pizarra, className = '' }: { c: ConfigEjercicio; pizarra?: PizarraEjercicio | null; className?: string }) {
   const L = c.espacio.largo, W = c.espacio.ancho;
   const pad = Math.max(L, W) * 0.06;
   const col = MD_INFO[c.md].color;
@@ -23,6 +24,9 @@ export function MiniCancha({ c, className = '' }: { c: ConfigEjercicio; classNam
       {c.material.arcos.mini > 0 && Array.from({ length: Math.min(4, c.material.arcos.mini) }, (_, i) => (
         <rect key={i} x={i % 2 ? L : -sw * 3} y={(W * (Math.floor(i / 2) + 1)) / (Math.ceil(Math.min(4, c.material.arcos.mini) / 2) + 1) - 1}
           width={sw * 3} height={2} fill={col} opacity={0.8} />
+      ))}
+      {pizarra !== undefined && sincronizar(pizarra, c).fichas.filter((f) => f.y <= 1.02).map((f) => (
+        <circle key={f.id} cx={f.x * L} cy={f.y * W} r={Math.max(L, W) * 0.018} fill={f.grupo === 'arquero' ? '#15151A' : colorFicha(c, f)} stroke={f.grupo === 'arquero' ? colorFicha(c, f) : undefined} strokeWidth={Math.max(L, W) * 0.006} />
       ))}
     </svg>
   );

@@ -6,6 +6,7 @@ import { FormularioConfig, rpeColor } from './FormularioConfig';
 import { MiniCancha } from './MiniCancha';
 import { PanelAlertas } from './PanelAlertas';
 import { TareaGenerada } from './TareaGenerada';
+import { PizarraTarea } from './PizarraTarea';
 import { generar } from '../../lib/ejercicios/motor';
 import { Icon } from '../Icon';
 
@@ -131,6 +132,15 @@ export function EditorEjercicio({ ejercicio: e, guardado, cambiosSinGuardar, onC
           <div className="border-t border-steel pt-4">
             <FormularioConfig value={c} onChange={(config) => set({ config })} />
           </div>
+        </section>
+
+        {/* pizarra a medida */}
+        <section id="ej-pizarra" className="glass flex min-w-0 flex-col gap-3 rounded-2xl p-3 sm:p-5" aria-label="Pizarra">
+          <div>
+            <h3 className="font-display text-lg font-semibold text-snow">Pizarra</h3>
+            <p className="text-[13px] text-zinc-400">A escala real del espacio, con los jugadores ubicados según el sistema {c.sistema}.</p>
+          </div>
+          <PizarraTarea ejercicio={e} onChange={onChange} />
         </section>
 
         {/* tarea generada por el motor */}

@@ -195,7 +195,7 @@ function Chip({ on, onClick, children, mono }: { on: boolean; onClick: () => voi
 }
 
 /** Campo numérico con botones − / + (cómodo en el celular). */
-function Numero({ id, value, min, max, step = 1, sufijo, onChange }: {
+export function Numero({ id, value, min, max, step = 1, sufijo, onChange }: {
   id: string; value: number; min: number; max: number; step?: number; sufijo?: string; onChange: (v: number) => void;
 }) {
   const clamp = (v: number) => Math.min(max, Math.max(min, Math.round(v * 10) / 10));

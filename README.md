@@ -35,7 +35,7 @@ Biblioteca única de tareas de entrenamiento. Se construye por módulos:
 | 3. Pizarra a medida | ✅ | Cancha a escala real (largo × ancho editables) con m²/jugador en vivo; fichas ubicadas automáticamente según sistema, equipos, comodines (según la fase) y arqueros, con colores de pecheras; equipos que esperan afuera; arrastrar fichas; flechas de pase, conducción, desmarque y cobertura; zonas Z1–Z16 (resalta las de las reglas) y pintado de zonas; deshacer. Se adapta sola al cambiar la configuración. |
 | 4. Variantes en un clic | ✅ | − / + Complejidad (toques, comodines, espacio, tiempo de las reglas) y Regresión / Progresión física (series, trabajo, pausa, densidad, con orden propio de cada MD). Un cambio por clic, rotando recursos; deshacer; opción de crear la variante como ejercicio nuevo; historial. |
 | 5. Constructor de sesión | ✅ | Sección Sesiones: fecha, MD y bloques Activación → Principal → Reducido → Vuelta a la calma con ejercicios de la biblioteca (primero los del mismo MD) o bloques libres; minutos y RPE por bloque; tiempo total, carga (UA), RPE medio y perfil de carga; alertas según el MD; duplicar, reordenar, notas. |
-| 6. Modo Campo + cronómetro | pendiente | |
+| 6. Modo Campo + cronómetro | ✅ | Pantalla completa desde el ejercicio o la sesión: cronómetro grande por series (trabajo / pausa / bloques libres), silbato, cuenta 3-2-1 y vibración, pantalla siempre encendida, modo Sol (alto contraste), consignas, reglas y pizarra; en sesiones espera entre bloques. Reloj basado en la hora real. |
 | 7. Evaluación post-entreno | pendiente | |
 | 8. Ficha A4 y WhatsApp | pendiente | |
 
@@ -54,6 +54,8 @@ Archivos:
 - `src/components/ejercicios/PanelVariantes.tsx` — botones de variantes.
 - `src/lib/ejercicios/sesiones.ts` — sesiones: bloques, totales y alertas (referencias por MD en `metodologia.ts`, `SESION_MD`).
 - `src/components/ejercicios/ListaSesiones.tsx` y `EditorSesion.tsx` — pantallas de sesiones.
+- `src/lib/ejercicios/campo.ts` — tramos del cronómetro y sonidos.
+- `src/components/ejercicios/ModoCampo.tsx` — pantalla de Modo Campo.
 - `src/components/ejercicios/PanelAlertas.tsx` y `TareaGenerada.tsx` — pantalla de alertas y de la tarea.
 - `src/components/ejercicios/Ejercicios.tsx` — contenedor (biblioteca ↔ editor).
 - `src/components/ejercicios/Biblioteca.tsx` — buscador, filtros y tarjetas.

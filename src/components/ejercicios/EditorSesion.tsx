@@ -10,6 +10,8 @@ import { m2PorJugador, tituloDe } from '../../lib/ejercicios/biblioteca';
 import { rpeColor, Numero } from './FormularioConfig';
 import { MiniCancha } from './MiniCancha';
 import { Icon } from '../Icon';
+import { ModoCampo } from './ModoCampo';
+import { tramosSesion } from '../../lib/ejercicios/campo';
 
 interface Props {
   sesion: Sesion;
@@ -25,6 +27,7 @@ interface Props {
 export function EditorSesion({ sesion: s, ejercicios, onChange, onVolver, onEliminar, onDuplicar, onAbrirEjercicio }: Props) {
   const [eligiendo, setEligiendo] = useState<RolBloque | null>(null);
   const [confirmarBorrar, setConfirmarBorrar] = useState(false);
+  const [campo, setCampo] = useState(false);
   const set = (patch: Partial<Sesion>) => onChange({ ...s, ...patch, actualizadoEl: new Date().toISOString() });
   const setBloques = (bloques: BloqueSesion[]) => set({ bloques });
   const setBloque = (id: string, patch: Partial<BloqueSesion>) => setBloques(s.bloques.map((b) => (b.id === id ? { ...b, ...patch } : b)));
@@ -46,10 +49,12 @@ export function EditorSesion({ sesion: s, ejercicios, onChange, onVolver, onElim
 
   return (
     <div className="flex flex-col gap-4">
+      {campo && <ModoCampo titulo={tituloSesion(s)} tramos={tramosSesion(s, ejercicios)} onCerrar={() => setCampo(false)} />}
       <div className="flex flex-wrap items-center gap-2">
         <button onClick={onVolver} className="btn-ghost"><Icon name="back" />Sesiones</button>
         <span className="text-[13px] text-lime-neon" role="status">● Guardada automáticamente</span>
         <div className="ml-auto flex flex-wrap gap-2">
+          <button onClick={() => setCampo(true)} disabled={!s.bloques.length} className="btn-ghost !border-lime-neon/60 !text-lime-neon disabled:opacity-40" id="se-campo-btn"><Icon name="clock" />Modo Campo</button>
           <button onClick={onDuplicar} className="btn-ghost"><Icon name="copy" />Duplicar</button>
           {confirmarBorrar ? (
             <span className="flex items-center gap-1 rounded-lg border border-magenta-neon/60 px-2 text-sm">

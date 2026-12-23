@@ -8,6 +8,9 @@ import { PanelAlertas } from './PanelAlertas';
 import { TareaGenerada } from './TareaGenerada';
 import { PizarraTarea } from './PizarraTarea';
 import { PanelVariantes } from './PanelVariantes';
+import { ModoCampo } from './ModoCampo';
+import { tramosEjercicio } from '../../lib/ejercicios/campo';
+import { tituloDe } from '../../lib/ejercicios/biblioteca';
 import { generar } from '../../lib/ejercicios/motor';
 import { Icon } from '../Icon';
 
@@ -30,6 +33,7 @@ export function EditorEjercicio({ ejercicio: e, guardado, cambiosSinGuardar, onC
   const [confirmarSalir, setConfirmarSalir] = useState(false);
   const [confirmarBorrar, setConfirmarBorrar] = useState(false);
   const [confirmarRegenerar, setConfirmarRegenerar] = useState(false);
+  const [campo, setCampo] = useState(false);
   const c = e.config;
   const rep = reparto(c);
   const cargaUA = c.rpeObjetivo * c.volumenMin;
@@ -59,6 +63,7 @@ export function EditorEjercicio({ ejercicio: e, guardado, cambiosSinGuardar, onC
 
   return (
     <div className="flex flex-col gap-4">
+      {campo && <ModoCampo titulo={tituloDe(e)} tramos={tramosEjercicio(e)} onCerrar={() => setCampo(false)} />}
       {/* barra superior */}
       <div className="flex flex-wrap items-center gap-2">
         <button onClick={volver} className="btn-ghost"><Icon name="back" />{volverTexto}</button>
@@ -66,6 +71,7 @@ export function EditorEjercicio({ ejercicio: e, guardado, cambiosSinGuardar, onC
           {guardado ? '● Guardado en la biblioteca' : '● Sin guardar'}
         </span>
         <div className="ml-auto flex flex-wrap gap-2">
+          <button onClick={() => setCampo(true)} className="btn-ghost !border-lime-neon/60 !text-lime-neon" id="ej-campo-btn"><Icon name="clock" />Modo Campo</button>
           {!guardado && <button onClick={onGuardar} className="btn-primary"><Icon name="check" />Guardar en la biblioteca</button>}
           {guardado && (
             <>

@@ -2,8 +2,8 @@
  * Motor de diseño: arma una tarea coherente a partir de la configuración.
  * Es determinista (mismos datos → mismo ejercicio) y funciona sin internet.
  *
- * Zonas: la superficie de la tarea se divide en 4 × 4 (Z1–Z16), igual que las pizarras del
- * plan de partido: columnas a lo largo (Z1–Z4 cerca de nuestro arco → Z13–Z16 cerca del rival),
+ * Zonas: la superficie de la tarea se divide en 4 × 4 (Z1–Z16), igual que las pizarras de
+ * fases de juego: columnas a lo largo (Z1–Z4 cerca de nuestro arco → Z13–Z16 cerca del rival),
  * filas a lo ancho (la fila de arriba y la de abajo son los carriles exteriores).
  */
 import { uid } from '../geometry';

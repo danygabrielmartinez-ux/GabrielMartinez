@@ -130,6 +130,7 @@ export function Ejercicios({ biblioteca, onChange, sistemaActual }: Props) {
           scrollTo({ top: 0 });
         }}
         onAbrirEjercicio={(id) => abrir(id, s.id)}
+        onEjercicioChange={(e) => upsert({ ...e, actualizadoEl: new Date().toISOString() })}
       />
     );
   }

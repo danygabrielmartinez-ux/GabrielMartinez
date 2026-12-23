@@ -10,6 +10,7 @@ interface Props {
   titulo: string;
   tramos: Tramo[];
   onCerrar: () => void;
+  onEvaluar?: () => void;          // botón «Evaluar ahora» al terminar
 }
 
 type Pestana = 'consignas' | 'reglas' | 'pizarra';
@@ -21,7 +22,7 @@ const SONIDO_KEY = 'modelo-de-juego:campo:sonido';
  * silbato y vibración, consignas, reglas y pizarra. El reloj se basa en la hora real,
  * así no se atrasa si el teléfono pone la pestaña en segundo plano.
  */
-export function ModoCampo({ titulo, tramos, onCerrar }: Props) {
+export function ModoCampo({ titulo, tramos, onCerrar, onEvaluar }: Props) {
   const [idx, setIdx] = useState(0);
   const [corriendo, setCorriendo] = useState(false);
   const [restante, setRestante] = useState((tramos[0]?.seg ?? 0) * 1000);
@@ -183,6 +184,11 @@ export function ModoCampo({ titulo, tramos, onCerrar }: Props) {
             <button onClick={() => irA(idx + 1, corriendo)} disabled={terminado} className={'grid h-16 w-16 place-items-center rounded-2xl border text-2xl disabled:opacity-30 ' + boton} aria-label="Siguiente">⏭</button>
           </div>
           <button onClick={() => { setCorriendo(false); irA(0, false); }} className={'text-sm underline ' + suave}>Reiniciar todo</button>
+          {terminado && onEvaluar && (
+            <button onClick={onEvaluar} className="h-14 rounded-2xl px-6 text-lg font-bold text-black" style={{ background: col }} id="mc-evaluar">
+              ¿Cómo salió? Evaluar ahora
+            </button>
+          )}
 
           {sig && !terminado && (
             <p className={'text-base ' + suave}>

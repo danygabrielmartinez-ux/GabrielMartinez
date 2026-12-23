@@ -4,6 +4,7 @@ import { FASES, MD_DIAS } from '../../lib/ejercicios/types';
 import { FASE_INFO, MD_INFO, RANGOS_JUGADORES } from '../../lib/ejercicios/catalogos';
 import { etiquetasUsadas, filtrar, filtrosVacios, m2PorJugador, tituloDe, type Filtros } from '../../lib/ejercicios/biblioteca';
 import { MiniCancha } from './MiniCancha';
+import { resumenEvaluaciones } from '../../lib/ejercicios/evaluacion';
 import { Icon } from '../Icon';
 
 interface Props {
@@ -110,6 +111,17 @@ export function Biblioteca({ ejercicios, onNuevo, onAbrir, onDuplicar, onElimina
                   <p className="font-mono text-[12px] text-zinc-400">
                     {e.config.jugadores.campo}{e.config.jugadores.arqueros ? `+${e.config.jugadores.arqueros}` : ''} jug · {Math.round(m2PorJugador(e.config))} m²/j · {e.config.volumenMin}′ · RPE {e.config.rpeObjetivo}
                   </p>
+                  {(() => {
+                    const r = resumenEvaluaciones(e);
+                    if (!r.cantidad) return null;
+                    return (
+                      <p className="text-[12px] text-zinc-400">
+                        {r.estrellas !== null && <span className="text-[#FFB020]">★ {r.estrellas.toFixed(1)} </span>}
+                        {r.funciono !== null && <span className="text-lime-neon">· funcionó {Math.round(r.funciono * 100)}% </span>}
+                        · {r.cantidad} evaluación{r.cantidad > 1 ? 'es' : ''}
+                      </p>
+                    );
+                  })()}
                   {e.objetivo && <p className="line-clamp-2 text-[13px] text-zinc-400">{e.objetivo}</p>}
                 </button>
                 <div className="mt-auto flex items-center gap-1 border-t border-steel pt-2">

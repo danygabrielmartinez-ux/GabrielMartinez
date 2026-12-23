@@ -3,6 +3,7 @@
  */
 import { sanitizePizarra } from './pizarra';
 import { sanitizeSesiones } from './sesiones';
+import { sanitizeEvaluaciones } from './evaluacion';
 import { uid } from '../geometry';
 import { ESPACIO_INFO } from './catalogos';
 import {
@@ -217,7 +218,7 @@ export function sanitizeBiblioteca(input: unknown): BibliotecaEjercicios | undef
           frases: strs(e.consignas?.frases),
         },
         historialVariantes: strs(e.historialVariantes),
-        evaluaciones: Array.isArray(e.evaluaciones) ? e.evaluaciones : [],
+        evaluaciones: sanitizeEvaluaciones(e.evaluaciones),
       };
     });
   const sesiones = sanitizeSesiones(b.sesiones);

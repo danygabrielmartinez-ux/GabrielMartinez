@@ -36,7 +36,7 @@ Biblioteca única de tareas de entrenamiento. Se construye por módulos:
 | 4. Variantes en un clic | ✅ | − / + Complejidad (toques, comodines, espacio, tiempo de las reglas) y Regresión / Progresión física (series, trabajo, pausa, densidad, con orden propio de cada MD). Un cambio por clic, rotando recursos; deshacer; opción de crear la variante como ejercicio nuevo; historial. |
 | 5. Constructor de sesión | ✅ | Sección Sesiones: fecha, MD y bloques Activación → Principal → Reducido → Vuelta a la calma con ejercicios de la biblioteca (primero los del mismo MD) o bloques libres; minutos y RPE por bloque; tiempo total, carga (UA), RPE medio y perfil de carga; alertas según el MD; duplicar, reordenar, notas. |
 | 6. Modo Campo + cronómetro | ✅ | Pantalla completa desde el ejercicio o la sesión: cronómetro grande por series (trabajo / pausa / bloques libres), silbato, cuenta 3-2-1 y vibración, pantalla siempre encendida, modo Sol (alto contraste), consignas, reglas y pizarra; en sesiones espera entre bloques. Reloj basado en la hora real. |
-| 7. Evaluación post-entreno | pendiente | |
+| 7. Evaluación post-entreno | ✅ | En cada ejercicio: ¿funcionó? (sí / a medias / no), 1–5 estrellas, RPE real del grupo, ajustes rápidos y escritos, notas escritas o dictadas por voz; resumen (valoración, % funcionó, RPE real vs objetivo con sugerencia de variante); botón «Evaluar ahora» al terminar el Modo Campo; evaluación rápida por ejercicio desde la sesión; valoración visible en la biblioteca. |
 | 8. Ficha A4 y WhatsApp | pendiente | |
 
 Los ejercicios se guardan en `AppData.ejercicios` (autoguardado, incluidos en Exportar/Importar).
@@ -56,6 +56,8 @@ Archivos:
 - `src/components/ejercicios/ListaSesiones.tsx` y `EditorSesion.tsx` — pantallas de sesiones.
 - `src/lib/ejercicios/campo.ts` — tramos del cronómetro y sonidos.
 - `src/components/ejercicios/ModoCampo.tsx` — pantalla de Modo Campo.
+- `src/lib/ejercicios/evaluacion.ts` — evaluaciones: resumen y validación.
+- `src/components/ejercicios/PanelEvaluacion.tsx` y `BotonDictado.tsx` — evaluación y dictado por voz.
 - `src/components/ejercicios/PanelAlertas.tsx` y `TareaGenerada.tsx` — pantalla de alertas y de la tarea.
 - `src/components/ejercicios/Ejercicios.tsx` — contenedor (biblioteca ↔ editor).
 - `src/components/ejercicios/Biblioteca.tsx` — buscador, filtros y tarjetas.

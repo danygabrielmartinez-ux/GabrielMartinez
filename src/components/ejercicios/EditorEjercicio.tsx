@@ -9,6 +9,7 @@ import { TareaGenerada } from './TareaGenerada';
 import { PizarraTarea } from './PizarraTarea';
 import { PanelVariantes } from './PanelVariantes';
 import { ModoCampo } from './ModoCampo';
+import { PanelEvaluacion } from './PanelEvaluacion';
 import { tramosEjercicio } from '../../lib/ejercicios/campo';
 import { tituloDe } from '../../lib/ejercicios/biblioteca';
 import { generar } from '../../lib/ejercicios/motor';
@@ -34,6 +35,11 @@ export function EditorEjercicio({ ejercicio: e, guardado, cambiosSinGuardar, onC
   const [confirmarBorrar, setConfirmarBorrar] = useState(false);
   const [confirmarRegenerar, setConfirmarRegenerar] = useState(false);
   const [campo, setCampo] = useState(false);
+  const [evalAbierta, setEvalAbierta] = useState(false);
+  const irAEvaluar = () => {
+    setCampo(false); setEvalAbierta(true);
+    setTimeout(() => document.getElementById('ej-evaluacion')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
+  };
   const c = e.config;
   const rep = reparto(c);
   const cargaUA = c.rpeObjetivo * c.volumenMin;
@@ -63,7 +69,7 @@ export function EditorEjercicio({ ejercicio: e, guardado, cambiosSinGuardar, onC
 
   return (
     <div className="flex flex-col gap-4">
-      {campo && <ModoCampo titulo={tituloDe(e)} tramos={tramosEjercicio(e)} onCerrar={() => setCampo(false)} />}
+      {campo && <ModoCampo titulo={tituloDe(e)} tramos={tramosEjercicio(e)} onCerrar={() => setCampo(false)} onEvaluar={guardado ? irAEvaluar : undefined} />}
       {/* barra superior */}
       <div className="flex flex-wrap items-center gap-2">
         <button onClick={volver} className="btn-ghost"><Icon name="back" />{volverTexto}</button>
@@ -175,6 +181,12 @@ export function EditorEjercicio({ ejercicio: e, guardado, cambiosSinGuardar, onC
           </div>
           {e.estructura && <TareaGenerada ejercicio={e} onChange={onChange} />}
         </section>
+
+        {guardado ? (
+          <PanelEvaluacion ejercicio={e} onChange={onChange} abierto={evalAbierta} onAbierto={setEvalAbierta} />
+        ) : (
+          <p className="rounded-2xl border border-dashed border-steel p-4 text-[13px] text-zinc-500">Guardá el ejercicio en la biblioteca para poder evaluarlo después de entrenar.</p>
+        )}
         </div>
 
         {/* resumen */}

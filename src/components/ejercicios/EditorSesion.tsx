@@ -11,6 +11,8 @@ import { rpeColor, Numero } from './FormularioConfig';
 import { MiniCancha } from './MiniCancha';
 import { Icon } from '../Icon';
 import { ModoCampo } from './ModoCampo';
+import { RESULTADO_INFO, conEvaluacion, evaluacionNueva } from '../../lib/ejercicios/evaluacion';
+import type { Evaluacion, Resultado } from '../../lib/ejercicios/types';
 import { tramosSesion } from '../../lib/ejercicios/campo';
 
 interface Props {
@@ -21,10 +23,11 @@ interface Props {
   onEliminar: () => void;
   onDuplicar: () => void;
   onAbrirEjercicio: (id: string) => void;
+  onEjercicioChange: (e: Ejercicio) => void;   // para guardar evaluaciones rápidas
 }
 
 /** Arma una sesión por bloques con tiempo total, carga y alertas. */
-export function EditorSesion({ sesion: s, ejercicios, onChange, onVolver, onEliminar, onDuplicar, onAbrirEjercicio }: Props) {
+export function EditorSesion({ sesion: s, ejercicios, onChange, onVolver, onEliminar, onDuplicar, onAbrirEjercicio, onEjercicioChange }: Props) {
   const [eligiendo, setEligiendo] = useState<RolBloque | null>(null);
   const [confirmarBorrar, setConfirmarBorrar] = useState(false);
   const [campo, setCampo] = useState(false);
@@ -49,7 +52,8 @@ export function EditorSesion({ sesion: s, ejercicios, onChange, onVolver, onElim
 
   return (
     <div className="flex flex-col gap-4">
-      {campo && <ModoCampo titulo={tituloSesion(s)} tramos={tramosSesion(s, ejercicios)} onCerrar={() => setCampo(false)} />}
+      {campo && <ModoCampo titulo={tituloSesion(s)} tramos={tramosSesion(s, ejercicios)} onCerrar={() => setCampo(false)}
+        onEvaluar={() => { setCampo(false); setTimeout(() => document.getElementById('se-evaluacion')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60); }} />}
       <div className="flex flex-wrap items-center gap-2">
         <button onClick={onVolver} className="btn-ghost"><Icon name="back" />Sesiones</button>
         <span className="text-[13px] text-lime-neon" role="status">● Guardada automáticamente</span>
@@ -175,6 +179,8 @@ export function EditorSesion({ sesion: s, ejercicios, onChange, onVolver, onElim
             );
           })}
 
+          <EvaluacionRapida sesion={s} ejercicios={ejercicios} onEjercicioChange={onEjercicioChange} onAbrirEjercicio={onAbrirEjercicio} />
+
           <label className="flex flex-col gap-1 text-[13px] text-zinc-400">
             Notas de la sesión
             <textarea value={s.notas ?? ''} onChange={(e) => set({ notas: e.target.value })} rows={2} placeholder="Ausentes, lesionados, material especial, horario…"
@@ -287,5 +293,51 @@ function SelectorEjercicio({ ejercicios, md, rol, onElegir, onCerrar }: {
         </ul>
       )}
     </div>
+  );
+}
+
+/** Evaluación rápida de cada ejercicio de la sesión: ¿funcionó? y estrellas, en un toque. */
+function EvaluacionRapida({ sesion: s, ejercicios, onEjercicioChange, onAbrirEjercicio }: {
+  sesion: Sesion; ejercicios: Ejercicio[]; onEjercicioChange: (e: Ejercicio) => void; onAbrirEjercicio: (id: string) => void;
+}) {
+  const vinculados = ordenados(s)
+    .map((b) => (b.ejercicioId ? ejercicios.find((x) => x.id === b.ejercicioId) : undefined))
+    .filter((e, i, arr): e is Ejercicio => !!e && arr.indexOf(e) === i);
+  if (!vinculados.length) return null;
+  const actualizar = (e: Ejercicio, patch: Partial<Evaluacion>) => {
+    const previa = e.evaluaciones.find((v) => v.sesionId === s.id) ?? evaluacionNueva(s.fecha, s.id);
+    onEjercicioChange(conEvaluacion(e, { ...previa, ...patch }));
+  };
+  return (
+    <section id="se-evaluacion" className="glass flex flex-col gap-2 rounded-2xl p-3 sm:p-4" aria-label="Evaluación rápida">
+      <div>
+        <h3 className="font-display text-base font-semibold text-snow">Evaluación rápida</h3>
+        <p className="text-[12px] text-zinc-500">Después de entrenar: ¿funcionó cada ejercicio? Se guarda en la ficha del ejercicio (ahí podés agregar ajustes y notas por voz).</p>
+      </div>
+      {vinculados.map((e) => {
+        const v = e.evaluaciones.find((x) => x.sesionId === s.id);
+        return (
+          <div key={e.id} className="flex flex-col gap-2 rounded-xl border border-steel bg-void/50 p-2.5 sm:flex-row sm:items-center">
+            <button onClick={() => onAbrirEjercicio(e.id)} className="min-w-0 flex-1 truncate text-left text-sm font-semibold text-snow hover:underline">{tituloDe(e)}</button>
+            <div className="flex flex-wrap items-center gap-1">
+              {(Object.keys(RESULTADO_INFO) as Resultado[]).map((k) => {
+                const on = v?.funciono === k, info = RESULTADO_INFO[k];
+                return (
+                  <button key={k} onClick={() => actualizar(e, { funciono: on ? null : k })} aria-pressed={on} aria-label={`${info.label}: ${tituloDe(e)}`}
+                    className={'h-9 rounded-lg border px-2 text-[12px] font-semibold ' + (on ? '' : 'border-steel text-zinc-400 hover:text-snow')}
+                    style={on ? { borderColor: info.color, color: info.color, background: info.color + '18' } : undefined}>{info.label}</button>
+                );
+              })}
+              <span className="ml-1 flex">
+                {[1, 2, 3, 4, 5].map((n) => (
+                  <button key={n} onClick={() => actualizar(e, { estrellas: v?.estrellas === n ? 0 : n })} aria-label={`${n} estrellas`}
+                    className={'grid h-9 w-7 place-items-center text-xl ' + (v && n <= v.estrellas ? 'text-[#FFB020]' : 'text-zinc-700 hover:text-zinc-500')}>★</button>
+                ))}
+              </span>
+            </div>
+          </div>
+        );
+      })}
+    </section>
   );
 }

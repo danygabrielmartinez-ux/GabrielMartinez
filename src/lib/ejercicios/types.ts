@@ -97,13 +97,18 @@ export interface PizarraEjercicio {
   zonas: Record<string, ZoneColor>;
 }
 
+export type Resultado = 'si' | 'parcial' | 'no';
+
 export interface Evaluacion {
   id: string;
   fecha: string;                  // AAAA-MM-DD
-  funciono: boolean | null;
-  estrellas: number;              // 0–5
-  nota: string;
-  ajuste: string;
+  funciono: Resultado | null;
+  estrellas: number;              // 0–5 (0 = sin calificar)
+  rpeReal: number | null;         // RPE percibido por el grupo (1–10)
+  ajustes: string[];              // ajustes rápidos elegidos ("Más espacio", …)
+  ajuste: string;                 // ajuste escrito
+  nota: string;                   // observaciones (escritas o dictadas)
+  sesionId?: string;              // si se evaluó desde una sesión
 }
 
 // ── Ejercicio ─────────────────────────────────────────────────────────────

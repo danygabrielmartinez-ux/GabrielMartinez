@@ -31,7 +31,7 @@ Biblioteca única de tareas de entrenamiento. Se construye por módulos:
 | Módulo | Estado | Qué hace |
 |---|---|---|
 | 1. Modelo de datos, biblioteca y formulario | ✅ | Crear, guardar, editar, duplicar, eliminar, favoritos; buscador y filtros (MD, fase, jugadores, etiquetas); formulario con MD, RPE, volumen, fase, nivel, jugadores (detecta impares y sugiere comodines), espacio con m²/jugador en vivo, material y sistema de referencia. |
-| 2. Motor de generación y alertas de carga | pendiente | |
+| 2. Motor de generación y alertas de carga | ✅ | Botón Generar: estructura (series × trabajo / pausa, rotación), reglas de provocación (numéricas, espaciales con zonas Z1–Z16, temporales y de toques) y consignas (qué observar, cuándo intervenir, frases), según MD, fase, nivel y sistema. Todo editable. Panel Control de carga con alertas y arreglos en un clic. |
 | 3. Pizarra a medida | pendiente | |
 | 4. Variantes en un clic | pendiente | |
 | 5. Constructor de sesión | pendiente | |
@@ -45,6 +45,10 @@ Archivos:
 - `src/lib/ejercicios/types.ts` — modelo de datos (ejercicio, sesión, evaluación).
 - `src/lib/ejercicios/catalogos.ts` — textos y opciones de los selectores.
 - `src/lib/ejercicios/biblioteca.ts` — crear, duplicar, buscar, filtrar, reparto de jugadores, m²/jugador y validación.
+- `src/lib/ejercicios/metodologia.ts` — **criterios por día (MD): m²/jugador, RPE, volumen, series, trabajo y pausa. Se ajustan acá.**
+- `src/lib/ejercicios/motor.ts` — arma estructura, reglas y consignas.
+- `src/lib/ejercicios/alertas.ts` — alertas de carga y arreglos sugeridos.
+- `src/components/ejercicios/PanelAlertas.tsx` y `TareaGenerada.tsx` — pantalla de alertas y de la tarea.
 - `src/components/ejercicios/Ejercicios.tsx` — contenedor (biblioteca ↔ editor).
 - `src/components/ejercicios/Biblioteca.tsx` — buscador, filtros y tarjetas.
 - `src/components/ejercicios/EditorEjercicio.tsx` — editor con resumen.

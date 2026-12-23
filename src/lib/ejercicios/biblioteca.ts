@@ -179,6 +179,13 @@ function sanitizeConfig(raw: unknown): ConfigEjercicio {
   };
 }
 
+function sanitizeEstructura(raw: unknown): Ejercicio['estructura'] {
+  if (!raw || typeof raw !== 'object') return null;
+  const s = raw as Record<string, unknown>;
+  const n = (v: unknown, d: number, min: number, max: number) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(max, Math.max(min, Math.round(v))) : d);
+  return { series: n(s.series, 4, 1, 30), trabajoSeg: n(s.trabajoSeg, 240, 5, 3600), pausaSeg: n(s.pausaSeg, 90, 0, 1800), rotacion: str(s.rotacion) };
+}
+
 export function sanitizeBiblioteca(input: unknown): BibliotecaEjercicios | undefined {
   if (!input || typeof input !== 'object') return undefined;
   const b = input as Partial<BibliotecaEjercicios>;
@@ -197,7 +204,10 @@ export function sanitizeBiblioteca(input: unknown): BibliotecaEjercicios | undef
         actualizadoEl: str(e.actualizadoEl, base.actualizadoEl),
         basadoEn: typeof e.basadoEn === 'string' ? e.basadoEn : null,
         config: sanitizeConfig(e.config),
-        reglas: Array.isArray(e.reglas) ? e.reglas : [],
+        estructura: sanitizeEstructura(e.estructura),
+        reglas: (Array.isArray(e.reglas) ? e.reglas : [])
+          .filter((r) => r && typeof r.texto === 'string' && ['numerica', 'espacial', 'temporal', 'toques'].includes(r.tipo))
+          .map((r) => ({ ...r, id: str(r.id, 'r_' + Math.random().toString(36).slice(2, 9)) })),
         consignas: {
           observar: strs(e.consignas?.observar),
           intervenir: strs(e.consignas?.intervenir),

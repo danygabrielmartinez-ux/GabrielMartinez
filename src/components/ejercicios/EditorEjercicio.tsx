@@ -4,6 +4,9 @@ import { FASE_INFO, MD_INFO, NIVEL_INFO } from '../../lib/ejercicios/catalogos';
 import { areaM2, m2PorJugador, reparto } from '../../lib/ejercicios/biblioteca';
 import { FormularioConfig, rpeColor } from './FormularioConfig';
 import { MiniCancha } from './MiniCancha';
+import { PanelAlertas } from './PanelAlertas';
+import { TareaGenerada } from './TareaGenerada';
+import { generar } from '../../lib/ejercicios/motor';
 import { Icon } from '../Icon';
 
 interface Props {
@@ -22,6 +25,7 @@ export function EditorEjercicio({ ejercicio: e, guardado, cambiosSinGuardar, onC
   const [etiquetaTxt, setEtiquetaTxt] = useState('');
   const [confirmarSalir, setConfirmarSalir] = useState(false);
   const [confirmarBorrar, setConfirmarBorrar] = useState(false);
+  const [confirmarRegenerar, setConfirmarRegenerar] = useState(false);
   const c = e.config;
   const rep = reparto(c);
   const cargaUA = c.rpeObjetivo * c.volumenMin;
@@ -86,6 +90,7 @@ export function EditorEjercicio({ ejercicio: e, guardado, cambiosSinGuardar, onC
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
         {/* datos + configuración */}
+        <div className="flex min-w-0 flex-col gap-4">
         <section className="glass flex min-w-0 flex-col gap-4 rounded-2xl p-3 sm:p-5">
           <div className="flex items-start gap-2">
             <input id="ej-titulo" value={e.titulo} onChange={(ev) => set({ titulo: ev.target.value })}
@@ -128,8 +133,34 @@ export function EditorEjercicio({ ejercicio: e, guardado, cambiosSinGuardar, onC
           </div>
         </section>
 
+        {/* tarea generada por el motor */}
+        <section id="ej-tarea" className="glass flex min-w-0 flex-col gap-4 rounded-2xl p-3 sm:p-5" aria-label="Tarea">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 className="font-display text-lg font-semibold text-snow">Tarea</h3>
+              <p className="text-[13px] text-zinc-400">
+                {e.estructura ? 'Estructura, reglas y consignas armadas según el día, la fase, el nivel y el sistema. Podés editar todo.' : 'Con la configuración de arriba, la app arma la estructura, las reglas de provocación y las consignas.'}
+              </p>
+            </div>
+            {confirmarRegenerar ? (
+              <span className="flex flex-wrap items-center gap-1 rounded-lg border border-[#FFB020]/60 px-2 py-1 text-[13px] text-[#FFB020]">
+                Se reemplazan estructura, reglas y consignas.
+                <button onClick={() => { onChange(generar(e)); setConfirmarRegenerar(false); }} className="rounded px-2 py-1 font-semibold hover:bg-[#FFB020]/10">Regenerar</button>
+                <button onClick={() => setConfirmarRegenerar(false)} className="rounded px-2 py-1 text-zinc-400 hover:text-snow">Cancelar</button>
+              </span>
+            ) : (
+              <button onClick={() => (e.estructura ? setConfirmarRegenerar(true) : onChange(generar(e)))} className="btn-primary">
+                <Icon name="check" />{e.estructura ? 'Volver a generar' : 'Generar ejercicio'}
+              </button>
+            )}
+          </div>
+          {e.estructura && <TareaGenerada ejercicio={e} onChange={onChange} />}
+        </section>
+        </div>
+
         {/* resumen */}
-        <aside className="flex min-w-0 flex-col gap-4 lg:sticky lg:top-[132px] lg:self-start">
+        <aside className="flex min-w-0 flex-col gap-4">
+          <PanelAlertas ejercicio={e} onChange={onChange} />
           <section className="glass flex flex-col gap-3 rounded-2xl p-3 sm:p-4" aria-label="Resumen de la tarea">
             <h3 className="font-display text-lg font-semibold text-snow">Resumen</h3>
             <MiniCancha c={c} className="h-40 w-full" />
@@ -148,10 +179,6 @@ export function EditorEjercicio({ ejercicio: e, guardado, cambiosSinGuardar, onC
             </ul>
           </section>
 
-          <section className="rounded-2xl border border-dashed border-steel p-4 text-sm text-zinc-400">
-            <button disabled className="btn-primary mb-2 w-full justify-center opacity-40">Generar / Adaptar ejercicio</button>
-            Próximo paso (Módulo 2): con esta configuración, la app va a armar la estructura (series, trabajo y pausas), las reglas de provocación, las consignas y las alertas de carga del día.
-          </section>
         </aside>
       </div>
     </div>

@@ -105,6 +105,7 @@ export function Biblioteca({ ejercicios, onNuevo, onAbrir, onDuplicar, onElimina
                   <div className="flex flex-wrap items-center gap-1.5 text-[12px]">
                     <span className="rounded-md border px-1.5 py-0.5 font-mono font-semibold" style={{ borderColor: md.color + '99', color: md.color }}>{e.config.md}</span>
                     <span className="text-zinc-300">{FASE_INFO[e.config.fase]}</span>
+                    {e.estructura && <span className="ml-auto rounded-md bg-lime-neon/10 px-1.5 py-0.5 text-lime-neon">Tarea armada</span>}
                   </div>
                   <p className="font-mono text-[12px] text-zinc-400">
                     {e.config.jugadores.campo}{e.config.jugadores.arqueros ? `+${e.config.jugadores.arqueros}` : ''} jug · {Math.round(m2PorJugador(e.config))} m²/j · {e.config.volumenMin}′ · RPE {e.config.rpeObjetivo}

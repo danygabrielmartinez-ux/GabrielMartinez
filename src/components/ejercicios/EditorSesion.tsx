@@ -11,6 +11,7 @@ import { rpeColor, Numero } from './FormularioConfig';
 import { MiniCancha } from './MiniCancha';
 import { Icon } from '../Icon';
 import { ModoCampo } from './ModoCampo';
+import { Compartir } from './Compartir';
 import { RESULTADO_INFO, conEvaluacion, evaluacionNueva } from '../../lib/ejercicios/evaluacion';
 import type { Evaluacion, Resultado } from '../../lib/ejercicios/types';
 import { tramosSesion } from '../../lib/ejercicios/campo';
@@ -31,6 +32,7 @@ export function EditorSesion({ sesion: s, ejercicios, onChange, onVolver, onElim
   const [eligiendo, setEligiendo] = useState<RolBloque | null>(null);
   const [confirmarBorrar, setConfirmarBorrar] = useState(false);
   const [campo, setCampo] = useState(false);
+  const [compartir, setCompartir] = useState(false);
   const set = (patch: Partial<Sesion>) => onChange({ ...s, ...patch, actualizadoEl: new Date().toISOString() });
   const setBloques = (bloques: BloqueSesion[]) => set({ bloques });
   const setBloque = (id: string, patch: Partial<BloqueSesion>) => setBloques(s.bloques.map((b) => (b.id === id ? { ...b, ...patch } : b)));
@@ -52,6 +54,7 @@ export function EditorSesion({ sesion: s, ejercicios, onChange, onVolver, onElim
 
   return (
     <div className="flex flex-col gap-4">
+      {compartir && <Compartir tipo="sesion" sesion={s} ejercicios={ejercicios} onCerrar={() => setCompartir(false)} />}
       {campo && <ModoCampo titulo={tituloSesion(s)} tramos={tramosSesion(s, ejercicios)} onCerrar={() => setCampo(false)}
         onEvaluar={() => { setCampo(false); setTimeout(() => document.getElementById('se-evaluacion')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60); }} />}
       <div className="flex flex-wrap items-center gap-2">
@@ -59,6 +62,7 @@ export function EditorSesion({ sesion: s, ejercicios, onChange, onVolver, onElim
         <span className="text-[13px] text-lime-neon" role="status">● Guardada automáticamente</span>
         <div className="ml-auto flex flex-wrap gap-2">
           <button onClick={() => setCampo(true)} disabled={!s.bloques.length} className="btn-ghost !border-lime-neon/60 !text-lime-neon disabled:opacity-40" id="se-campo-btn"><Icon name="clock" />Modo Campo</button>
+          <button onClick={() => setCompartir(true)} className="btn-ghost" id="se-compartir"><Icon name="download" />Ficha A4 · WhatsApp</button>
           <button onClick={onDuplicar} className="btn-ghost"><Icon name="copy" />Duplicar</button>
           {confirmarBorrar ? (
             <span className="flex items-center gap-1 rounded-lg border border-magenta-neon/60 px-2 text-sm">

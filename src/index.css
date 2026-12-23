@@ -59,3 +59,18 @@ button:focus-visible, textarea:focus-visible, input:focus-visible, label:focus-w
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* ── Impresión de fichas (Diseñador de Ejercicios) ─────────────────────────
+   Al imprimir se oculta toda la app y solo salen las hojas A4, en claro. */
+@media print {
+  @page { size: A4; margin: 0; }
+  html, body { background: #fff !important; height: auto !important; min-height: 0 !important; overflow: visible !important; }
+  body > *:not(.impresion-raiz) { display: none !important; }
+  .impresion-raiz { position: static !important; background: #fff !important; backdrop-filter: none !important; display: block !important; }
+  .impresion-raiz .no-print { display: none !important; }
+  .impresion-scroll { overflow: visible !important; padding: 0 !important; }
+  .impresion-hojas { max-width: none !important; gap: 0 !important; }
+  .hoja-a4 { box-shadow: none !important; width: 210mm; min-height: 287mm !important; break-after: page; page-break-after: always; }
+  .hoja-a4:last-child { break-after: auto; page-break-after: auto; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}

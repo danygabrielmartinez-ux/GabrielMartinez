@@ -9,6 +9,7 @@ import { TareaGenerada } from './TareaGenerada';
 import { PizarraTarea } from './PizarraTarea';
 import { PanelVariantes } from './PanelVariantes';
 import { ModoCampo } from './ModoCampo';
+import { Compartir } from './Compartir';
 import { PanelEvaluacion } from './PanelEvaluacion';
 import { tramosEjercicio } from '../../lib/ejercicios/campo';
 import { tituloDe } from '../../lib/ejercicios/biblioteca';
@@ -35,6 +36,7 @@ export function EditorEjercicio({ ejercicio: e, guardado, cambiosSinGuardar, onC
   const [confirmarBorrar, setConfirmarBorrar] = useState(false);
   const [confirmarRegenerar, setConfirmarRegenerar] = useState(false);
   const [campo, setCampo] = useState(false);
+  const [compartir, setCompartir] = useState(false);
   const [evalAbierta, setEvalAbierta] = useState(false);
   const irAEvaluar = () => {
     setCampo(false); setEvalAbierta(true);
@@ -69,6 +71,7 @@ export function EditorEjercicio({ ejercicio: e, guardado, cambiosSinGuardar, onC
 
   return (
     <div className="flex flex-col gap-4">
+      {compartir && <Compartir tipo="ejercicio" ejercicio={e} onCerrar={() => setCompartir(false)} />}
       {campo && <ModoCampo titulo={tituloDe(e)} tramos={tramosEjercicio(e)} onCerrar={() => setCampo(false)} onEvaluar={guardado ? irAEvaluar : undefined} />}
       {/* barra superior */}
       <div className="flex flex-wrap items-center gap-2">
@@ -78,6 +81,7 @@ export function EditorEjercicio({ ejercicio: e, guardado, cambiosSinGuardar, onC
         </span>
         <div className="ml-auto flex flex-wrap gap-2">
           <button onClick={() => setCampo(true)} className="btn-ghost !border-lime-neon/60 !text-lime-neon" id="ej-campo-btn"><Icon name="clock" />Modo Campo</button>
+          <button onClick={() => setCompartir(true)} className="btn-ghost" id="ej-compartir"><Icon name="download" />Ficha A4 · WhatsApp</button>
           {!guardado && <button onClick={onGuardar} className="btn-primary"><Icon name="check" />Guardar en la biblioteca</button>}
           {guardado && (
             <>

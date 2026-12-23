@@ -7,13 +7,16 @@ import { TacticalBoard, type History } from './components/TacticalBoard';
 import { DataModal } from './components/DataModal';
 import { Icon } from './components/Icon';
 import { VideoMoments } from './components/moments/VideoMoments';
+import { Ejercicios } from './components/ejercicios/Ejercicios';
+import { bibliotecaVacia } from './lib/ejercicios/biblioteca';
+import type { BibliotecaEjercicios } from './lib/ejercicios/types';
 import { SET_PIECES, emptySetPieces, setPiecePlayers, setPieceTouched, type SetPieceKind } from './lib/setPieces';
 
 // Cambiar aquí por un adaptador en la nube (ver lib/cloudAdapter.example.ts)
 const storage: StorageAdapter = localStorageAdapter;
 const UI_KEY = 'modelo-de-juego:ui';
 const VIEW_KEY = 'modelo-de-juego:vista';
-type View = 'pizarras' | 'abp' | 'video';
+type View = 'pizarras' | 'abp' | 'video' | 'ejercicios';
 
 const BOARDS: { kind: BoardKind; title: string; subtitle: string; presets: string[] }[] = [
   {
@@ -62,7 +65,7 @@ export default function App() {
   const [status, setStatus] = useState<{ s: 'idle' | 'saving' | 'saved' | 'error'; at?: Date }>({ s: 'idle' });
   const [modal, setModal] = useState<'export' | 'import' | null>(null);
   const [view, setView] = useState<View>(() => {
-    try { const v = localStorage.getItem(VIEW_KEY); return v === 'video' || v === 'abp' ? v : 'pizarras'; } catch { return 'pizarras'; }
+    try { const v = localStorage.getItem(VIEW_KEY); return v === 'video' || v === 'abp' || v === 'ejercicios' ? v : 'pizarras'; } catch { return 'pizarras'; }
   });
   useEffect(() => { try { localStorage.setItem(VIEW_KEY, view); } catch { /* noop */ } }, [view]);
   const histories = useRef(new Map<string, History>());
@@ -106,6 +109,11 @@ export default function App() {
     },
     [key],
   );
+
+  const updateEjercicios = useCallback((fn: (b: BibliotecaEjercicios) => BibliotecaEjercicios) => {
+    dirty.current = true;
+    setData((d) => (d ? { ...d, updatedAt: new Date().toISOString(), ejercicios: fn(d.ejercicios ?? bibliotecaVacia()) } : d));
+  }, []);
 
   const updateVideo = useCallback(
     (fn: (lib: VideoLibrary) => VideoLibrary) => {
@@ -182,10 +190,10 @@ export default function App() {
 
       {/* vista dentro del sistema: pizarras de plan de partido o video-análisis */}
       <div className="mx-auto max-w-[1680px] px-4 pt-4 sm:px-6">
-        <div className="inline-flex rounded-xl border border-steel bg-graphite/70 p-1" role="tablist" aria-label="Vista">
-          {([['pizarras', 'Plan de partido'], ['abp', 'ABP · Balón parado'], ['video', 'Video-análisis']] as const).map(([v, label]) => (
+        <div className="inline-flex max-w-full overflow-x-auto rounded-xl border border-steel bg-graphite/70 p-1" role="tablist" aria-label="Vista">
+          {([['pizarras', 'Plan de partido'], ['abp', 'ABP · Balón parado'], ['video', 'Video-análisis'], ['ejercicios', 'Ejercicios']] as const).map(([v, label]) => (
             <button key={v} role="tab" aria-selected={view === v} onClick={() => setView(v)}
-              className={'h-10 rounded-lg px-4 text-sm font-medium transition ' +
+              className={'h-10 shrink-0 whitespace-nowrap rounded-lg px-4 text-sm font-medium transition ' +
                 (view === v ? 'bg-cyan-neon/10 text-cyan-neon shadow-neon' : 'text-zinc-400 hover:text-snow')}>
               {label}
             </button>
@@ -235,6 +243,12 @@ export default function App() {
               </div>
             ))}
           </div>
+        </main>
+      )}
+
+      {view === 'ejercicios' && (
+        <main className="mx-auto max-w-[1680px] px-4 py-5 sm:px-6">
+          <Ejercicios biblioteca={data.ejercicios ?? bibliotecaVacia()} onChange={updateEjercicios} sistemaActual={own} />
         </main>
       )}
 
@@ -323,7 +337,7 @@ export default function App() {
         </main>
       </div>
 
-      <footer className={'mx-auto max-w-[1680px] px-4 pb-8 pt-2 text-[13px] text-zinc-500 sm:px-6 ' + (view === 'video' ? 'hidden' : '')}>
+      <footer className={'mx-auto max-w-[1680px] px-4 pb-8 pt-2 text-[13px] text-zinc-500 sm:px-6 ' + (view === 'video' || view === 'ejercicios' ? 'hidden' : '')}>
         El equipo propio ataca hacia la derecha · Z1–Z4 primer cuarto (arco propio) → Z13–Z16 último cuarto · Se guarda en este navegador; usá Exportar como respaldo.
       </footer>
 

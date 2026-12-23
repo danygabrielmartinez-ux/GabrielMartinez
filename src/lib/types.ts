@@ -66,6 +66,7 @@ export interface MatchupState {
 }
 
 import type { SetPieceBoards } from './setPieces';
+import type { BibliotecaEjercicios } from './ejercicios/types';
 
 // ── Video-análisis por momentos del juego ───────────────────
 
@@ -102,6 +103,7 @@ export interface AppData {
   matchups: Record<string, MatchupState>;   // clave: matchupKey(own, rival)
   video?: Record<string, VideoLibrary>;      // video-análisis por sistema propio (clave: sistema)
   abp?: Record<string, SetPieceBoards>;      // pelotas paradas por sistema propio (clave: sistema)
+  ejercicios?: BibliotecaEjercicios;         // diseñador de ejercicios (biblioteca única)
 }
 
 export const matchupKey = (own: OwnSystem, rival: RivalSystem) => `${own}__vs__${rival}`;

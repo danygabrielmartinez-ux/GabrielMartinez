@@ -19,6 +19,10 @@ const P: Record<string, string> = {
   copy: 'M8 8h12v12H8zM4 16V4h12',
   close: 'M6 6l12 12M18 6L6 18',
   check: 'M5 12l5 5 9-10',
+  star: 'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z',
+  plus: 'M12 5v14M5 12h14',
+  search: 'M11 4a7 7 0 100 14 7 7 0 000-14zM20 20l-4-4',
+  back: 'M15 5l-7 7 7 7',
   pencil: 'M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4',
   clock: 'M12 3a9 9 0 100 18 9 9 0 000-18zM12 7v5l3 2',
 };

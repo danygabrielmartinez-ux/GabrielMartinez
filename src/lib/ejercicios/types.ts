@@ -1,0 +1,145 @@
+/**
+ * Diseñador de Ejercicios — modelo de datos.
+ * Todo es JSON puro: se guarda con el resto de la app (AppData.ejercicios)
+ * y entra en Exportar / Importar.
+ */
+import type { Pt, Stroke, ZoneColor } from '../types';
+
+// ── Catálogos (claves estables; los textos están en catalogos.ts) ──────────
+
+export const MD_DIAS = ['MD+1', 'MD-4', 'MD-3', 'MD-2', 'MD-1'] as const;
+export type MdDia = (typeof MD_DIAS)[number];
+
+export const FASES = [
+  'inicio', 'progresion', 'finalizacion', 'transicion_ad', 'org_defensiva', 'transicion_da', 'pelota_parada',
+] as const;
+export type Fase = (typeof FASES)[number];
+
+export const NIVELES = ['juveniles', 'primera', 'amateur'] as const;
+export type Nivel = (typeof NIVELES)[number];
+
+export const ESPACIOS = ['completa', 'media', 'cuarto', 'reducido', 'personalizado'] as const;
+export type EspacioPreset = (typeof ESPACIOS)[number];
+
+export const PECHERAS = ['naranja', 'amarillo', 'azul', 'verde', 'rojo', 'blanco'] as const;
+export type Pechera = (typeof PECHERAS)[number];
+
+// ── Configuración (los inputs del formulario) ─────────────────────────────
+
+export interface Material {
+  arcos: { grandes: number; mini: number };
+  conos: number;
+  vallas: number;
+  picas: number;
+  pecheras: Pechera[];
+}
+
+export interface ConfigEjercicio {
+  md: MdDia;
+  rpeObjetivo: number;            // 1–10
+  volumenMin: number;             // minutos totales de la tarea
+  fase: Fase;
+  nivel: Nivel;
+  categoria: string;              // texto libre: "Sexta División", "Reserva"…
+  sistema: string;                // sistema de referencia, p. ej. "4-3-3"
+  jugadores: { campo: number; arqueros: number };
+  equipos: number;                // 2 o 3 equipos
+  comodines: number;
+  espacio: { preset: EspacioPreset; largo: number; ancho: number };  // metros
+  material: Material;
+}
+
+// ── Salida del motor (Módulo 2 en adelante) ───────────────────────────────
+
+export interface Estructura {
+  series: number;
+  trabajoSeg: number;
+  pausaSeg: number;
+  rotacion: string;
+}
+
+export type TipoRegla = 'numerica' | 'espacial' | 'temporal' | 'toques';
+
+export interface Regla {
+  id: string;
+  tipo: TipoRegla;
+  texto: string;
+  zonas?: number[];               // 1–16
+  segundos?: number;
+  toques?: number;
+}
+
+export interface Consignas {
+  observar: string[];             // indicadores de éxito
+  intervenir: string[];           // cuándo cortar / corregir
+  frases: string[];               // frases cortas para gritar en campo
+}
+
+export type GrupoFicha = Pechera | 'comodin' | 'arquero';
+
+export interface Ficha extends Pt {
+  id: string;
+  grupo: GrupoFicha;
+  num: number;
+  rol?: string;
+}
+
+export interface PizarraEjercicio {
+  fichas: Ficha[];
+  flechas: Stroke[];
+  zonas: Record<string, ZoneColor>;
+}
+
+export interface Evaluacion {
+  id: string;
+  fecha: string;                  // AAAA-MM-DD
+  funciono: boolean | null;
+  estrellas: number;              // 0–5
+  nota: string;
+  ajuste: string;
+}
+
+// ── Ejercicio ─────────────────────────────────────────────────────────────
+
+export interface Ejercicio {
+  id: string;
+  titulo: string;
+  objetivo: string;
+  etiquetas: string[];
+  favorito: boolean;
+  creadoEl: string;               // ISO
+  actualizadoEl: string;          // ISO
+  basadoEn: string | null;        // id del ejercicio del que se duplicó
+  config: ConfigEjercicio;
+  estructura: Estructura | null;  // null hasta que el motor lo genere
+  reglas: Regla[];
+  consignas: Consignas;
+  pizarra: PizarraEjercicio | null;
+  historialVariantes: string[];
+  evaluaciones: Evaluacion[];
+}
+
+// ── Sesión (Módulo 5) ─────────────────────────────────────────────────────
+
+export type RolBloque = 'activacion' | 'principal' | 'reducido' | 'vuelta_calma';
+
+export interface BloqueSesion {
+  rol: RolBloque;
+  ejercicioId: string | null;
+  texto?: string;
+  minutos: number;
+}
+
+export interface Sesion {
+  id: string;
+  titulo: string;
+  fecha: string;
+  md: MdDia;
+  bloques: BloqueSesion[];
+}
+
+/** Lo que se guarda dentro de AppData. */
+export interface BibliotecaEjercicios {
+  ejercicios: Ejercicio[];
+  sesiones: Sesion[];
+}

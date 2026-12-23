@@ -25,6 +25,32 @@ npm run dev
 ## Atajos
 Ctrl/⌘+Z deshacer · Ctrl/⌘+Shift+Z rehacer · Supr borrar trazo/texto seleccionado · Esc salir de pantalla completa.
 
+## Diseñador de Ejercicios (pestaña "Ejercicios")
+Biblioteca única de tareas de entrenamiento. Se construye por módulos:
+
+| Módulo | Estado | Qué hace |
+|---|---|---|
+| 1. Modelo de datos, biblioteca y formulario | ✅ | Crear, guardar, editar, duplicar, eliminar, favoritos; buscador y filtros (MD, fase, jugadores, etiquetas); formulario con MD, RPE, volumen, fase, nivel, jugadores (detecta impares y sugiere comodines), espacio con m²/jugador en vivo, material y sistema de referencia. |
+| 2. Motor de generación y alertas de carga | pendiente | |
+| 3. Pizarra a medida | pendiente | |
+| 4. Variantes en un clic | pendiente | |
+| 5. Constructor de sesión | pendiente | |
+| 6. Modo Campo + cronómetro | pendiente | |
+| 7. Evaluación post-entreno | pendiente | |
+| 8. Ficha A4 y WhatsApp | pendiente | |
+
+Los ejercicios se guardan en `AppData.ejercicios` (autoguardado, incluidos en Exportar/Importar).
+
+Archivos:
+- `src/lib/ejercicios/types.ts` — modelo de datos (ejercicio, sesión, evaluación).
+- `src/lib/ejercicios/catalogos.ts` — textos y opciones de los selectores.
+- `src/lib/ejercicios/biblioteca.ts` — crear, duplicar, buscar, filtrar, reparto de jugadores, m²/jugador y validación.
+- `src/components/ejercicios/Ejercicios.tsx` — contenedor (biblioteca ↔ editor).
+- `src/components/ejercicios/Biblioteca.tsx` — buscador, filtros y tarjetas.
+- `src/components/ejercicios/EditorEjercicio.tsx` — editor con resumen.
+- `src/components/ejercicios/FormularioConfig.tsx` — formulario de configuración.
+- `src/components/ejercicios/MiniCancha.tsx` — vista previa del espacio a escala.
+
 ## ABP · Acciones a balón parado (en cada sistema propio → pestaña "ABP · Balón parado")
 Ocho pizarras completas (fichas, flechas, líneas, zonas, textos, notas, deshacer/rehacer, pantalla completa):
 córner a favor / en contra, tiro libre lateral a favor / en contra, tiro libre frontal a favor / en contra y saque de banda a favor / en contra.

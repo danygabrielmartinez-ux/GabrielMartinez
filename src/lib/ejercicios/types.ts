@@ -131,10 +131,12 @@ export interface Ejercicio {
 export type RolBloque = 'activacion' | 'principal' | 'reducido' | 'vuelta_calma';
 
 export interface BloqueSesion {
+  id: string;
   rol: RolBloque;
-  ejercicioId: string | null;
+  ejercicioId: string | null;     // ejercicio de la biblioteca, o null = bloque libre (texto)
   texto?: string;
   minutos: number;
+  rpe: number;                    // para bloques libres; en los de biblioteca se toma del ejercicio
 }
 
 export interface Sesion {
@@ -143,6 +145,8 @@ export interface Sesion {
   fecha: string;
   md: MdDia;
   bloques: BloqueSesion[];
+  notas?: string;
+  actualizadoEl?: string;
 }
 
 /** Lo que se guarda dentro de AppData. */

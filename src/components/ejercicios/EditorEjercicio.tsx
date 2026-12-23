@@ -21,10 +21,11 @@ interface Props {
   onDuplicar: () => void;
   onEliminar: () => void;
   onCrearCopia: (variante: Ejercicio) => void;
+  volverTexto?: string;
 }
 
 /** Editor de un ejercicio: datos generales + configuración + resumen. */
-export function EditorEjercicio({ ejercicio: e, guardado, cambiosSinGuardar, onChange, onGuardar, onVolver, onDuplicar, onEliminar, onCrearCopia }: Props) {
+export function EditorEjercicio({ ejercicio: e, guardado, cambiosSinGuardar, onChange, onGuardar, onVolver, onDuplicar, onEliminar, onCrearCopia, volverTexto = 'Biblioteca' }: Props) {
   const [etiquetaTxt, setEtiquetaTxt] = useState('');
   const [confirmarSalir, setConfirmarSalir] = useState(false);
   const [confirmarBorrar, setConfirmarBorrar] = useState(false);
@@ -60,7 +61,7 @@ export function EditorEjercicio({ ejercicio: e, guardado, cambiosSinGuardar, onC
     <div className="flex flex-col gap-4">
       {/* barra superior */}
       <div className="flex flex-wrap items-center gap-2">
-        <button onClick={volver} className="btn-ghost"><Icon name="back" />Biblioteca</button>
+        <button onClick={volver} className="btn-ghost"><Icon name="back" />{volverTexto}</button>
         <span className={'text-[13px] ' + (guardado ? 'text-lime-neon' : 'text-[#FFB020]')} role="status">
           {guardado ? '● Guardado en la biblioteca' : '● Sin guardar'}
         </span>

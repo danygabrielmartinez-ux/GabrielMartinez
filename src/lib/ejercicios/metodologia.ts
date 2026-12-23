@@ -108,3 +108,12 @@ export function fmtSeg(s: number): string {
   if (!m) return `${r}″`;
   return r ? `${m}′${String(r).padStart(2, '0')}″` : `${m}′`;
 }
+
+/** Referencias para la SESIÓN completa de cada día (minutos totales y carga en UA = RPE × min). */
+export const SESION_MD: Record<MdDia, { minutos: Rango; ua: Rango }> = {
+  'MD+1': { minutos: [40, 60], ua: [120, 280] },
+  'MD-4': { minutos: [70, 90], ua: [450, 700] },
+  'MD-3': { minutos: [75, 95], ua: [500, 750] },
+  'MD-2': { minutos: [55, 75], ua: [280, 450] },
+  'MD-1': { minutos: [40, 60], ua: [150, 300] },
+};

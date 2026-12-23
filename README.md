@@ -34,7 +34,7 @@ Biblioteca única de tareas de entrenamiento. Se construye por módulos:
 | 2. Motor de generación y alertas de carga | ✅ | Botón Generar: estructura (series × trabajo / pausa, rotación), reglas de provocación (numéricas, espaciales con zonas Z1–Z16, temporales y de toques) y consignas (qué observar, cuándo intervenir, frases), según MD, fase, nivel y sistema. Todo editable. Panel Control de carga con alertas y arreglos en un clic. |
 | 3. Pizarra a medida | ✅ | Cancha a escala real (largo × ancho editables) con m²/jugador en vivo; fichas ubicadas automáticamente según sistema, equipos, comodines (según la fase) y arqueros, con colores de pecheras; equipos que esperan afuera; arrastrar fichas; flechas de pase, conducción, desmarque y cobertura; zonas Z1–Z16 (resalta las de las reglas) y pintado de zonas; deshacer. Se adapta sola al cambiar la configuración. |
 | 4. Variantes en un clic | ✅ | − / + Complejidad (toques, comodines, espacio, tiempo de las reglas) y Regresión / Progresión física (series, trabajo, pausa, densidad, con orden propio de cada MD). Un cambio por clic, rotando recursos; deshacer; opción de crear la variante como ejercicio nuevo; historial. |
-| 5. Constructor de sesión | pendiente | |
+| 5. Constructor de sesión | ✅ | Sección Sesiones: fecha, MD y bloques Activación → Principal → Reducido → Vuelta a la calma con ejercicios de la biblioteca (primero los del mismo MD) o bloques libres; minutos y RPE por bloque; tiempo total, carga (UA), RPE medio y perfil de carga; alertas según el MD; duplicar, reordenar, notas. |
 | 6. Modo Campo + cronómetro | pendiente | |
 | 7. Evaluación post-entreno | pendiente | |
 | 8. Ficha A4 y WhatsApp | pendiente | |
@@ -52,6 +52,8 @@ Archivos:
 - `src/components/ejercicios/PizarraTarea.tsx` — pizarra interactiva.
 - `src/lib/ejercicios/variantes.ts` — reglas de las variantes.
 - `src/components/ejercicios/PanelVariantes.tsx` — botones de variantes.
+- `src/lib/ejercicios/sesiones.ts` — sesiones: bloques, totales y alertas (referencias por MD en `metodologia.ts`, `SESION_MD`).
+- `src/components/ejercicios/ListaSesiones.tsx` y `EditorSesion.tsx` — pantallas de sesiones.
 - `src/components/ejercicios/PanelAlertas.tsx` y `TareaGenerada.tsx` — pantalla de alertas y de la tarea.
 - `src/components/ejercicios/Ejercicios.tsx` — contenedor (biblioteca ↔ editor).
 - `src/components/ejercicios/Biblioteca.tsx` — buscador, filtros y tarjetas.

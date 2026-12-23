@@ -2,6 +2,7 @@
  * Biblioteca de ejercicios: crear, duplicar, buscar, filtrar y validar lo guardado.
  */
 import { sanitizePizarra } from './pizarra';
+import { sanitizeSesiones } from './sesiones';
 import { uid } from '../geometry';
 import { ESPACIO_INFO } from './catalogos';
 import {
@@ -219,6 +220,6 @@ export function sanitizeBiblioteca(input: unknown): BibliotecaEjercicios | undef
         evaluaciones: Array.isArray(e.evaluaciones) ? e.evaluaciones : [],
       };
     });
-  const sesiones = Array.isArray(b.sesiones) ? b.sesiones.filter((s) => s && typeof s === 'object' && typeof s.id === 'string') : [];
+  const sesiones = sanitizeSesiones(b.sesiones);
   return { ejercicios, sesiones };
 }

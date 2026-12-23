@@ -7,6 +7,7 @@ import { MiniCancha } from './MiniCancha';
 import { PanelAlertas } from './PanelAlertas';
 import { TareaGenerada } from './TareaGenerada';
 import { PizarraTarea } from './PizarraTarea';
+import { PanelVariantes } from './PanelVariantes';
 import { generar } from '../../lib/ejercicios/motor';
 import { Icon } from '../Icon';
 
@@ -19,10 +20,11 @@ interface Props {
   onVolver: () => void;
   onDuplicar: () => void;
   onEliminar: () => void;
+  onCrearCopia: (variante: Ejercicio) => void;
 }
 
 /** Editor de un ejercicio: datos generales + configuración + resumen. */
-export function EditorEjercicio({ ejercicio: e, guardado, cambiosSinGuardar, onChange, onGuardar, onVolver, onDuplicar, onEliminar }: Props) {
+export function EditorEjercicio({ ejercicio: e, guardado, cambiosSinGuardar, onChange, onGuardar, onVolver, onDuplicar, onEliminar, onCrearCopia }: Props) {
   const [etiquetaTxt, setEtiquetaTxt] = useState('');
   const [confirmarSalir, setConfirmarSalir] = useState(false);
   const [confirmarBorrar, setConfirmarBorrar] = useState(false);
@@ -171,6 +173,7 @@ export function EditorEjercicio({ ejercicio: e, guardado, cambiosSinGuardar, onC
         {/* resumen */}
         <aside className="flex min-w-0 flex-col gap-4">
           <PanelAlertas ejercicio={e} onChange={onChange} />
+          <PanelVariantes ejercicio={e} guardado={guardado} onChange={onChange} onCrearCopia={onCrearCopia} />
           <section className="glass flex flex-col gap-3 rounded-2xl p-3 sm:p-4" aria-label="Resumen de la tarea">
             <h3 className="font-display text-lg font-semibold text-snow">Resumen</h3>
             <MiniCancha c={c} className="h-40 w-full" />

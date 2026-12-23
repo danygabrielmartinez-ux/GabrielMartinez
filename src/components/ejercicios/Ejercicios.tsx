@@ -59,6 +59,12 @@ export function Ejercicios({ biblioteca, onChange, sistemaActual }: Props) {
         onVolver={() => setPantalla({ tipo: 'biblioteca' })}
         onDuplicar={() => duplicarYAbrir(borrador.id)}
         onEliminar={() => { eliminar(borrador.id); setPantalla({ tipo: 'biblioteca' }); }}
+        onCrearCopia={(variante) => {
+          const copia = { ...duplicar(variante), titulo: (borrador.titulo || 'Ejercicio') + ' (variante)', basadoEn: borrador.id };
+          upsert(copia);
+          setPantalla({ tipo: 'editor', borrador: copia, guardado: true, tocado: false });
+          scrollTo({ top: 0 });
+        }}
       />
     );
   }

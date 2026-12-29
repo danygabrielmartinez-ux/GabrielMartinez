@@ -165,7 +165,7 @@ export default function App() {
         <div className="mx-auto flex max-w-[1680px] flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 sm:px-6">
           <Logo />
           <h1 className="font-display text-xl font-bold leading-tight tracking-tight text-snow sm:text-2xl">
-            Staff Room <span className="text-zinc-500">-</span> CT Gabriel Martínez
+            Staff Room
           </h1>
           <div className="ml-auto flex flex-wrap items-center gap-2">
             <SaveBadge status={status} hhmm={hhmm} />

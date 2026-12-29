@@ -91,10 +91,24 @@ export interface Ficha extends Pt {
   rol?: string;
 }
 
+export type TipoFigura = 'cuadrado' | 'rectangulo' | 'zona' | 'triangulo' | 'circulo' | 'pentagono' | 'hexagono';
+export type ColorFigura = 'cyan' | 'lime' | 'magenta' | 'amber' | 'white';
+
+/** Figura dibujada sobre la pizarra: caja normalizada (0–1) donde se inscribe la forma. */
+export interface Figura {
+  id: string;
+  tipo: TipoFigura;
+  x: number; y: number;           // esquina superior izquierda
+  w: number; h: number;           // ancho y alto (normalizados)
+  color: ColorFigura;
+  relleno: boolean;
+}
+
 export interface PizarraEjercicio {
   fichas: Ficha[];
   flechas: Stroke[];              // también normalizadas (0–1)
   zonas: Record<string, ZoneColor>;
+  figuras?: Figura[];
 }
 
 export type Resultado = 'si' | 'parcial' | 'no';

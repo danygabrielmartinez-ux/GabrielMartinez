@@ -2,6 +2,7 @@ import type { ConfigEjercicio, PizarraEjercicio } from '../../lib/ejercicios/typ
 import { colorFicha, sincronizar } from '../../lib/ejercicios/pizarra';
 import { MD_INFO } from '../../lib/ejercicios/catalogos';
 import { COLORS, STROKES } from '../../lib/geometry';
+import { FiguraSvg } from './FiguraSvg';
 
 /**
  * Vista previa chica del espacio de la tarea, a escala real (largo × ancho).
@@ -39,6 +40,7 @@ export function MiniCancha({ c, pizarra, className = '', detalle = false, claro 
         const n = Number(z) - 1;
         return <rect key={z} x={(Math.floor(n / 4) * L) / 4} y={((n % 4) * W) / 4} width={L / 4} height={W / 4} fill={COLORS[color]} opacity={0.18} />;
       })}
+      {piz?.figuras?.map((f) => <FiguraSvg key={f.id} f={f} L={L} W={W} grosor={sw * (detalle ? 1 : 0.8)} claro={claro} />)}
       {detalle && piz && (
         <defs>
           {Object.entries(STROKES).map(([k, st]) => (

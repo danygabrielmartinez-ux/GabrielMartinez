@@ -1,5 +1,7 @@
 import { useRef, useState, type PointerEvent as RPE } from 'react';
-import type { Ejercicio, Ficha, PizarraEjercicio } from '../../lib/ejercicios/types';
+import type { ColorFigura, Ejercicio, Ficha, Figura, PizarraEjercicio, TipoFigura } from '../../lib/ejercicios/types';
+import { COLOR_FIGURA, FIGURAS, cajaDesde, dentroDeFigura } from '../../lib/ejercicios/figuras';
+import { FiguraSvg } from './FiguraSvg';
 import type { Pt, Stroke, StrokeKind, ZoneColor } from '../../lib/types';
 import { COLORS, STROKES, uid } from '../../lib/geometry';
 import { m2PorJugador } from '../../lib/ejercicios/biblioteca';
@@ -8,7 +10,7 @@ import { COMODIN_COLOR } from '../../lib/ejercicios/catalogos';
 import { Numero } from './FormularioConfig';
 import { Icon } from '../Icon';
 
-type Herramienta = 'mover' | 'pase' | 'conduccion' | 'desmarque' | 'cobertura' | 'zona' | 'borrar';
+type Herramienta = 'mover' | 'pase' | 'conduccion' | 'desmarque' | 'cobertura' | 'zona' | 'figura' | 'borrar';
 
 const HERRAMIENTAS: { id: Herramienta; label: string }[] = [
   { id: 'mover', label: 'Mover' },
@@ -16,7 +18,8 @@ const HERRAMIENTAS: { id: Herramienta; label: string }[] = [
   { id: 'conduccion', label: 'Conducción' },
   { id: 'desmarque', label: 'Desmarque' },
   { id: 'cobertura', label: 'Cobertura' },
-  { id: 'zona', label: 'Zona' },
+  { id: 'zona', label: 'Pintar Z1–Z16' },
+  { id: 'figura', label: 'Figuras' },
   { id: 'borrar', label: 'Borrar' },
 ];
 const CICLO_ZONA: (ZoneColor | undefined)[] = ['cyan', 'lime', 'magenta', undefined];
@@ -39,8 +42,12 @@ export function PizarraTarea({ ejercicio: e, onChange }: Props) {
   const [historial, setHistorial] = useState<PizarraEjercicio[]>([]);
   const [confirmarAuto, setConfirmarAuto] = useState(false);
   const svgRef = useRef<SVGSVGElement>(null);
-  const drag = useRef<{ tipo: 'ficha'; id: string; antes: PizarraEjercicio } | { tipo: 'flecha'; a: Pt } | null>(null);
-  const [vivo, setVivo] = useState<{ fichas?: Ficha[]; flecha?: { a: Pt; b: Pt } } | null>(null);
+  const [forma, setForma] = useState<TipoFigura>('zona');
+  const [colorFig, setColorFig] = useState<ColorFigura>('cyan');
+  const [relleno, setRelleno] = useState(false);
+  const drag = useRef<{ tipo: 'ficha'; id: string; antes: PizarraEjercicio } | { tipo: 'flecha'; a: Pt } | { tipo: 'figura'; a: Pt } | null>(null);
+  const [vivo, setVivo] = useState<{ fichas?: Ficha[]; flecha?: { a: Pt; b: Pt }; figura?: Figura } | null>(null);
+  const figuras = piz.figuras ?? [];
 
   // escala visual (todo proporcional al tamaño del espacio)
   const M = Math.max(L, W);
@@ -94,14 +101,23 @@ export function PizarraTarea({ ejercicio: e, onChange }: Props) {
       const zonas = { ...piz.zonas };
       if (sig) zonas[z] = sig; else delete zonas[z];
       guardar({ ...piz, zonas });
+    } else if (tool === 'figura') {
+      const a = lim(p);
+      svgRef.current!.setPointerCapture(ev.pointerId);
+      drag.current = { tipo: 'figura', a };
+      setVivo({ figura: { id: 'vivo', tipo: forma, x: a.x, y: a.y, w: 0, h: 0, color: colorFig, relleno } });
     } else if (tool === 'borrar') {
-      // borra la flecha más cercana
+      // borra la flecha más cercana; si no hay, la figura más chica que contenga el punto
       let mejor: Stroke | null = null, md = M * 0.04;
       for (const s of piz.flechas) {
         const d = distSeg({ x: p.x * L, y: p.y * W }, { x: s.a.x * L, y: s.a.y * W }, { x: s.b.x * L, y: s.b.y * W });
         if (d < md) { md = d; mejor = s; }
       }
       if (mejor) guardar({ ...piz, flechas: piz.flechas.filter((s) => s !== mejor) });
+      else {
+        const fig = figuras.filter((f) => dentroDeFigura(f, p)).sort((x, y) => x.w * x.h - y.w * y.h)[0];
+        if (fig) guardar({ ...piz, figuras: figuras.filter((f) => f !== fig) });
+      }
     } else {
       const f = fichaEn(p);
       const a = f ? { x: f.x, y: f.y } : p;
@@ -115,6 +131,7 @@ export function PizarraTarea({ ejercicio: e, onChange }: Props) {
     const d = drag.current;
     if (!d) return;
     const p = lim(aNorm(ev));
+    if (d.tipo === 'figura') { const { metros: _m, ...caja } = cajaDesde(forma, d.a, p, L, W); void _m; setVivo({ figura: { id: 'vivo', tipo: forma, ...caja, color: colorFig, relleno } }); return; }
     if (d.tipo === 'ficha') setVivo({ fichas: (vivo?.fichas ?? piz.fichas).map((f) => (f.id === d.id ? { ...f, x: r3(p.x), y: r3(p.y) } : f)) });
     else setVivo({ flecha: { a: d.a, b: p } });
   };
@@ -125,6 +142,9 @@ export function PizarraTarea({ ejercicio: e, onChange }: Props) {
     if (d?.tipo === 'ficha' && vivo?.fichas) {
       setHistorial((h) => [...h.slice(-40), d.antes]);
       guardar({ ...piz, fichas: vivo.fichas }, false);
+    } else if (d?.tipo === 'figura' && vivo?.figura) {
+      const f = vivo.figura;
+      if (Math.max(f.w * L, f.h * W) > Math.max(1, M * 0.02)) guardar({ ...piz, figuras: [...figuras, { ...f, id: 'g_' + uid() }] });
     } else if (d?.tipo === 'flecha' && vivo?.flecha) {
       const { a, b } = vivo.flecha;
       if (Math.hypot((b.x - a.x) * L, (b.y - a.y) * W) > R * 1.5) {
@@ -187,7 +207,7 @@ export function PizarraTarea({ ejercicio: e, onChange }: Props) {
       <div className="flex flex-wrap items-center gap-1.5" role="toolbar" aria-label="Herramientas de la pizarra">
         {HERRAMIENTAS.map((h) => {
           const on = tool === h.id;
-          const col = h.id in STROKES ? STROKES[h.id as StrokeKind].color : h.id === 'borrar' ? '#FF2A85' : '#FAFAFA';
+          const col = h.id in STROKES ? STROKES[h.id as StrokeKind].color : h.id === 'borrar' ? '#FF2A85' : h.id === 'figura' ? COLOR_FIGURA[colorFig].pantalla : '#FAFAFA';
           return (
             <button key={h.id} onClick={() => setTool(h.id)} aria-pressed={on}
               className={'flex h-9 items-center gap-1.5 rounded-lg border px-2.5 text-[13px] transition ' + (on ? 'bg-white/[.06] font-semibold text-snow' : 'border-steel text-zinc-400 hover:text-snow')}
@@ -221,12 +241,43 @@ export function PizarraTarea({ ejercicio: e, onChange }: Props) {
             <Icon name="reset" className="h-4 w-4" />Ubicar automático
           </button>
         )}
+        {figuras.length > 0 && (
+          <button onClick={() => guardar({ ...piz, figuras: [] })} className="flex h-9 items-center gap-1 rounded-lg border border-steel px-2.5 text-[13px] text-zinc-300 hover:text-magenta-neon">
+            <Icon name="trash" className="h-4 w-4" />Quitar figuras
+          </button>
+        )}
         {piz.flechas.length > 0 && (
           <button onClick={() => guardar({ ...piz, flechas: [] })} className="flex h-9 items-center gap-1 rounded-lg border border-steel px-2.5 text-[13px] text-zinc-300 hover:text-magenta-neon">
             <Icon name="trash" className="h-4 w-4" />Quitar flechas
           </button>
         )}
       </div>
+
+      {/* opciones de figuras */}
+      {tool === 'figura' && (
+        <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-steel bg-white/[.02] p-2" role="group" aria-label="Opciones de figura">
+          {FIGURAS.map((f) => (
+            <button key={f.tipo} onClick={() => setForma(f.tipo)} aria-pressed={forma === f.tipo} title={f.label}
+              className={'flex h-9 items-center gap-1.5 rounded-lg border px-2 text-[13px] ' + (forma === f.tipo ? 'border-cyan-neon/70 bg-white/[.06] font-semibold text-snow' : 'border-steel text-zinc-400 hover:text-snow')}>
+              <svg viewBox="-1 -1 22 22" className="h-4 w-4" aria-hidden>
+                <FiguraSvg f={{ id: 'i', tipo: f.tipo, x: f.tipo === 'rectangulo' || f.tipo === 'zona' ? 0 : 0.1, y: f.tipo === 'rectangulo' || f.tipo === 'zona' ? 0.2 : 0.05, w: f.tipo === 'rectangulo' || f.tipo === 'zona' ? 1 : 0.8, h: f.tipo === 'rectangulo' || f.tipo === 'zona' ? 0.6 : 0.9, color: colorFig, relleno: false }} L={20} W={20} grosor={1.6} />
+              </svg>
+              {f.label}
+            </button>
+          ))}
+          <span className="mx-1 h-6 w-px bg-steel" />
+          {(Object.keys(COLOR_FIGURA) as ColorFigura[]).map((k) => (
+            <button key={k} onClick={() => setColorFig(k)} aria-pressed={colorFig === k} aria-label={'Color ' + COLOR_FIGURA[k].label} title={COLOR_FIGURA[k].label}
+              className={'h-7 w-7 rounded-full border-2 ' + (colorFig === k ? 'border-snow' : 'border-transparent opacity-70 hover:opacity-100')}
+              style={{ background: COLOR_FIGURA[k].pantalla }} />
+          ))}
+          {forma !== 'zona' && (
+            <label className="ml-1 flex items-center gap-1.5 text-[13px] text-zinc-300">
+              <input type="checkbox" checked={relleno} onChange={(ev) => setRelleno(ev.target.checked)} className="h-4 w-4 accent-cyan-400" />Con relleno
+            </label>
+          )}
+        </div>
+      )}
 
       {/* cancha */}
       <svg ref={svgRef} viewBox={`${-pad} ${-pad} ${L + pad * 2} ${W + pad + abajo}`}
@@ -287,6 +338,10 @@ export function PizarraTarea({ ejercicio: e, onChange }: Props) {
           <text x={0} y={W + pad * 0.75} fontSize={M * 0.02} fill="rgba(250,250,250,.4)">Esperan afuera</text>
         )}
 
+        {/* figuras */}
+        {figuras.map((f) => <FiguraSvg key={f.id} f={f} L={L} W={W} grosor={Math.max(0.12, M * 0.005)} />)}
+        {vivo?.figura && <FiguraSvg f={vivo.figura} L={L} W={W} grosor={Math.max(0.12, M * 0.005)} fantasma />}
+
         {/* flechas */}
         {piz.flechas.map((s) => flecha(s, s.id))}
         {vivo?.flecha && flecha({ kind: tool as StrokeKind, ...vivo.flecha }, 'vivo', true)}
@@ -322,7 +377,7 @@ export function PizarraTarea({ ejercicio: e, onChange }: Props) {
         {zonasReglas.size > 0 && verZonas && <li className="flex items-center gap-1.5 text-lime-neon"><span className="h-3 w-3 rounded-sm bg-lime-neon/30" />Zonas de las reglas</li>}
       </ul>
       <p className="text-[12px] text-zinc-500">
-        Mover: arrastrá las fichas. Flechas: arrastrá desde una ficha hasta otra o hasta un espacio. Zona: tocá para pintar (celeste → verde → rosa → nada).
+        Mover: arrastrá las fichas. Flechas: arrastrá desde una ficha hasta otra o hasta un espacio. Pintar Z1–Z16: tocá una zona para pintarla (celeste → verde → rosa → nada). Figuras: elegí la forma y el color y arrastrá sobre la cancha. Borrar: tocá una flecha o una figura.
         Las fichas se ajustan solas si cambiás jugadores, equipos o comodines.
       </p>
     </div>

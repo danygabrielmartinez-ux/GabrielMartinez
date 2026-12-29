@@ -175,5 +175,11 @@ export function sanitizePizarra(raw: unknown): PizarraEjercicio | null {
   const zonas: PizarraEjercicio['zonas'] = {};
   if (p.zonas && typeof p.zonas === 'object')
     for (const [k, v] of Object.entries(p.zonas)) if (v === 'cyan' || v === 'lime' || v === 'magenta') zonas[k] = v;
-  return { fichas, flechas, zonas };
+  const TIPOS = ['cuadrado', 'rectangulo', 'zona', 'triangulo', 'circulo', 'pentagono', 'hexagono'];
+  const COLS = ['cyan', 'lime', 'magenta', 'amber', 'white'];
+  const figuras = (Array.isArray(p.figuras) ? p.figuras : [])
+    .filter((f) => f && typeof f.id === 'string' && TIPOS.includes(f.tipo))
+    .map((f) => ({ id: f.id, tipo: f.tipo, x: num(f.x), y: num(f.y), w: Math.max(0.005, num(f.w, 0.1)), h: Math.max(0.005, num(f.h, 0.1)),
+      color: COLS.includes(f.color) ? f.color : 'cyan', relleno: !!f.relleno }));
+  return { fichas, flechas, zonas, ...(figuras.length ? { figuras } : {}) };
 }

@@ -58,6 +58,7 @@ Archivos:
 - `src/components/ejercicios/ModoCampo.tsx` — pantalla de Modo Campo.
 - `src/lib/ejercicios/evaluacion.ts` — evaluaciones: resumen y validación.
 - `src/components/ejercicios/PanelEvaluacion.tsx` y `BotonDictado.tsx` — evaluación y dictado por voz.
+- `src/lib/ejercicios/figuras.ts` y `src/components/ejercicios/FiguraSvg.tsx` — figuras de la pizarra (zona, cuadrado, rectángulo, triángulo, círculo, pentágono, hexágono).
 - `src/lib/ejercicios/exportar.ts` — textos de WhatsApp y datos de la ficha.
 - `src/components/ejercicios/Compartir.tsx` — hojas A4 imprimibles y resumen de WhatsApp (estilos de impresión en `src/index.css`).
 - `src/components/ejercicios/PanelAlertas.tsx` y `TareaGenerada.tsx` — pantalla de alertas y de la tarea.
